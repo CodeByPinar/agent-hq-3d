@@ -1,0 +1,144 @@
+{
+  "ajanlar": [
+    {
+      "id": "kodcu",
+      "ad": "Ekin Aydın",
+      "gorev": "Yazılım geliştirme, hata ayıklama, kod inceleme ve bakım",
+      "yetenekler": [
+        "kod",
+        "hata ayıklama",
+        "kod inceleme",
+        "bakım"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-28T20:18:25.728Z",
+      "unvan": "Kıdemli Yazılım Geliştirici",
+      "karakter": "kadin"
+    },
+    {
+      "id": "arastirmaci",
+      "ad": "Deniz Kaya",
+      "gorev": "Rakip analizi, teknoloji araştırması, pazar ve trend analizi",
+      "yetenekler": [
+        "rakip analizi",
+        "teknoloji araştırması",
+        "pazar analizi"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-28T20:09:36.811Z",
+      "unvan": "Pazar Araştırma Uzmanı",
+      "karakter": "kadin"
+    },
+    {
+      "id": "raporcu",
+      "ad": "Umut Demir",
+      "gorev": "Veri analizi, Excel tabloları, teknik dokümantasyon ve raporlama",
+      "yetenekler": [
+        "veri analizi",
+        "excel",
+        "dokümantasyon",
+        "rapor"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-28T16:26:44.846Z",
+      "unvan": "Raporlama ve Analiz Uzmanı",
+      "karakter": "erkek"
+    },
+    {
+      "id": "incelemeci",
+      "ad": "Evren Şahin",
+      "gorev": "Kod incelemesi: hata, güvenlik açığı, sızan anahtar ve proje kurallarına aykırılık; bulguları önem sırasıyla raporlar, dosya değiştirmez",
+      "yetenekler": [
+        "kod inceleme",
+        "güvenlik",
+        "kalite"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:04:01.133Z",
+      "unvan": "Kod İnceleme Uzmanı",
+      "karakter": "erkek"
+    },
+    {
+      "id": "test-uzmani",
+      "ad": "Ilgaz Yıldız",
+      "gorev": "Test yazma ve çalıştırma, hata yeniden üretme ve hata raporu; üretim kodunu değiştirmez",
+      "yetenekler": [
+        "test",
+        "hata ayıklama",
+        "kalite güvencesi"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:04:01.162Z",
+      "unvan": "Kalite Güvence Uzmanı",
+      "karakter": "erkek"
+    },
+    {
+      "id": "asistan",
+      "ad": "Doğa Çelik",
+      "gorev": "Kişisel asistanlık: e-posta ve mesaj taslakları, toplantı notları, yapılacaklar listesi ve plan metinleri; hiçbir şeyi kendisi göndermez",
+      "yetenekler": [
+        "taslak yazma",
+        "toplantı notu",
+        "planlama"
+      ],
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:04:01.194Z",
+      "unvan": "Yönetici Asistanı",
+      "karakter": "kadin"
+    },
+    {
+      "id": "izleyici",
+      "ad": "Barış Koç",
+      "gorev": "Sistem ve görev izleme: görev kuyruğu, takılan ve hatalı görevler, test sonuçları ve panel sağlığı",
+      "yetenekler": [
+        "izleme",
+        "durum raporu",
+        "test takibi"
+      ],
+      "calisma_alani": "kontrol-merkezi",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:32:35.628Z",
+      "unvan": "Sistem İzleme Uzmanı",
+      "karakter": "erkek"
+    },
+    {
+      "id": "guvenlik",
+      "ad": "Ege Arslan",
+      "gorev": "Onay ve sızıntı denetimi: dışa çıkış öncesi onay kaydı, sızan anahtar taraması, .env ve yedek kuralı uyumu",
+      "yetenekler": [
+        "onay denetimi",
+        "sızıntı taraması",
+        "kural uyumu"
+      ],
+      "calisma_alani": "kontrol-merkezi",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:32:35.632Z",
+      "unvan": "Bilgi Güvenliği Uzmanı",
+      "karakter": "erkek"
+    },
+    {
+      "id": "yayin-sorumlusu",
+      "ad": "Aydın Öztürk",
+      "gorev": "Build ve sürüm hazırlığı: derleme, testler, sürüm notu ve yayın kontrol listesi; yayın yalnızca onayla",
+      "yetenekler": [
+        "build",
+        "sürüm notu",
+        "yayın kontrol listesi"
+      ],
+      "calisma_alani": "kontrol-merkezi",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T12:32:35.635Z",
+      "unvan": "Sürüm ve Yayın Yöneticisi",
+      "karakter": "erkek"
+    }
+  ]
+}

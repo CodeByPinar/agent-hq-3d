@@ -1,0 +1,25 @@
+.env
+.env.*
+!.env.example
+node_modules/
+*.tmp
+panel/varliklar/
+
+# Yerel yedekler (dosya değişmeden önce alınan kopyalar)
+yedek/
+
+# Çalışan ofisin kayıtları (onaylar, mesajlar, görevler, mesai durumu).
+# Ekip tanımı (agents.json) depoda kalır; klonlayan kişi aynı dokuz ajanla başlar.
+data/*
+!data/agents.json
+
+# Üretilen çıktılar: tanıtım videosu, deneme kareleri, 3B demo derlemesi
+video/*.mp4
+video/deneme/
+site-3b/
+
+# Lisanslı müzik dosyası yeniden dağıtılmaz; kaynağı video/muzik-kaynak/LISANS.md'de
+video/muzik-kaynak/*.mp3
+
+# Claude Code'un kişisel ayarları
+.claude/settings.local.json
