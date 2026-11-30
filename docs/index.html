@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="PINAR HQ: Claude Code ajanları için canlı 3B ofis. MCP sunucusu, iki binalı Three.js paneli ve imzalı onay kapısı.">
+<meta property="og:title" content="PINAR HQ">
+<meta property="og:description" content="Claude Code ajanları için canlı 3B ofis: loft ve üç katlı kampüs, görevler, toplantılar ve imzalı onay kapısı.">
+<meta property="og:image" content="https://codebypinar.github.io/agent-hq-3d/medya/kapak.jpg">
+<meta property="og:url" content="https://codebypinar.github.io/agent-hq-3d/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+</head>
+<title>PINAR HQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  /* Yerleşim: gece loftunun kesiti gibi; her bölüm bir "kat", hero'da ürünün kendisi (video) neon çerçevede. */
+  :root {
+    --gece: #0a0b19;          /* zemin */
+    --yuzey: #12142c;         /* kartlar, kod blokları */
+    --yuzey-2: #191c3a;
+    --cizgi: rgba(160, 170, 230, .16);
+    --metin: #e7e9f7;
+    --soluk: #9ca4c9;
+    --camgobegi: #38bdf8;     /* ürünün marka mavisi */
+    --mor: #a78bfa;           /* ürünün "çalışıyor" moru, vurgu */
+    --mor-koyu: #7c3aed;
+    /* Ajan durum renkleri (paneldeki anlamlarıyla) */
+    --bosta: #34d399; --calisiyor: #a78bfa; --bekliyor: #facc15; --hata: #f87171; --molada: #fb923c; --devredisi: #94a3b8;
+    --baslik: "Sora", "Segoe UI", system-ui, sans-serif;
+    --govde: "Inter", "Segoe UI", system-ui, sans-serif;
+    --kod: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+    --genislik: 1120px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--gece); color: var(--metin); font: 400 17px/1.6 var(--govde);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    -webkit-font-smoothing: antialiased;
+  }
+  .kap { max-width: var(--genislik); margin-inline: auto; }
+  h1, h2, h3 { font-family: var(--baslik); text-wrap: balance; margin: 0; letter-spacing: -.02em; }
+  h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 700; }
+  h3 { font-size: 24px; line-height: 1.2; font-weight: 600; }
+  p { margin: 0; }
+  a { color: var(--camgobegi); }
+  a:focus-visible, button:focus-visible, video:focus-visible { outline: 2px solid var(--camgobegi); outline-offset: 3px; }
+  code, pre { font-family: var(--kod); }
+  .ust-etiket { font: 600 13px/1 var(--baslik); letter-spacing: .22em; text-transform: uppercase; color: var(--camgobegi); }
+  section { padding-block: 72px; border-top: 1px solid var(--cizgi); }
+  .bolum-bas { display: grid; gap: 14px; max-width: 720px; margin-bottom: 40px; }
+  .bolum-bas p { color: var(--soluk); font-size: 18px; }
+
+  /* Hero */
+  .hero { padding-block: 64px 56px; display: grid; gap: 40px; }
+  .hero-ust { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: end; }
+  .hero h1 { font-size: clamp(64px, 11vw, 132px); line-height: .9; font-weight: 800; letter-spacing: -.045em; }
+  .hero h1 span { color: var(--mor); }
+  .hero .giris { font-size: 20px; line-height: 1.55; color: #cfd4f1; max-width: 34ch; }
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .dugme { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font: 600 15px/1 var(--baslik);
+    text-decoration: none; border: 1px solid var(--cizgi); color: var(--metin); background: var(--yuzey); }
+  .dugme.ana { background: var(--mor-koyu); border-color: var(--mor-koyu); color: #fff; }
+  .dugme:hover { border-color: var(--mor); }
+  .olgular { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; padding: 0; list-style: none; color: var(--soluk); font-size: 15px; }
+  .olgular b { font: 700 22px/1 var(--baslik); color: var(--metin); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .ekran { position: relative; border-radius: 18px; padding: 1px; background: linear-gradient(135deg, var(--camgobegi), var(--mor-koyu) 45%, rgba(124,58,237,.2));
+    box-shadow: 0 30px 90px rgba(76, 29, 149, .45); }
+  .ekran video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 17px; background: #05060f; }
+  .ekran-alt { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; color: var(--soluk); font-size: 14px; }
+
+  /* 3B demo bağlantısı */
+  .gez { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .gez-gorsel { position: relative; display: block; border-radius: 16px; overflow: hidden; border: 1px solid rgba(167, 139, 250, .45);
+    box-shadow: 0 24px 70px rgba(76, 29, 149, .35); }
+  .gez-gorsel img { display: block; width: 100%; max-width: 100%; height: auto; }
+  .gez-oynat { position: absolute; left: 16px; bottom: 16px; padding: 8px 14px; border-radius: 999px; background: rgba(10, 11, 25, .85);
+    border: 1px solid rgba(167, 139, 250, .5); color: var(--metin); font: 600 14px/1 var(--baslik); }
+  .gez-gorsel:hover { border-color: var(--mor); }
+  .gez-metin { display: grid; gap: 14px; min-width: 0; }
+  .gez-metin > p { color: #cfd4f1; }
+  .gez-metin .gez-not { color: var(--soluk); font-size: 14px; }
+  @media (max-width: 860px) { .gez { grid-template-columns: 1fr; } }
+
+  /* Karşılaştırma */
+  .karsi { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .karsi > div { padding: 26px 28px; border-radius: 18px; border: 1px solid var(--cizgi); background: var(--yuzey); min-width: 0; }
+  .karsi h3 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+  .karsi ul { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; color: #cfd4f1; }
+  .karsi li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; }
+  .karsi li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; margin-top: 10px; background: var(--devredisi); }
+  .karsi .iyi { border-color: rgba(167, 139, 250, .45); background: linear-gradient(160deg, var(--yuzey-2), var(--yuzey)); }
+  .karsi .iyi li::before { background: var(--calisiyor); box-shadow: 0 0 10px var(--calisiyor); }
+
+  /* Akış adımları */
+  .adimlar { display: grid; gap: 56px; }
+  .adim { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .adim:nth-child(even) .adim-gorsel { order: 2; }
+  .adim-gorsel button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 14px; }
+  .adim-gorsel img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--cizgi);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+  .adim-gorsel button:hover img { border-color: var(--mor); }
+  .buyuk { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(4, 5, 14, .92); cursor: zoom-out;
+    padding: calc(env(safe-area-inset-top, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
+  .buyuk[hidden] { display: none; }
+  .buyuk img { max-width: 100%; max-height: 100%; border-radius: 12px; border: 1px solid var(--cizgi); }
+  .buyuk-kapat { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 16px); right: max(16px, env(safe-area-inset-right, 0px));
+    border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); border-radius: 10px; padding: 8px 14px; font: 500 14px/1 var(--govde); cursor: pointer; }
+  .adim-metin { display: grid; gap: 14px; min-width: 0; }
+  .adim-no { font: 700 14px/1 var(--kod); color: var(--mor); letter-spacing: .08em; }
+  .adim-metin p { color: #cfd4f1; }
+  .terminal { border-radius: 12px; border: 1px solid rgba(56, 189, 248, .35); background: #070916; overflow: hidden; }
+  .terminal .bas { display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid rgba(56, 189, 248, .15);
+    font: 500 12px/1 var(--govde); color: #7dd3fc; letter-spacing: .03em; }
+  .terminal .bas i { width: 9px; height: 9px; border-radius: 50%; background: #334155; }
+  .terminal .bas i:nth-child(1) { background: #f87171; } .terminal .bas i:nth-child(2) { background: #fbbf24; } .terminal .bas i:nth-child(3) { background: #34d399; }
+  .terminal .bas span { margin-left: 6px; }
+  .terminal pre { margin: 0; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap; word-break: break-word; color: #e2e8f0; }
+  .t-a { color: var(--camgobegi); font-weight: 700; } .t-s { color: #fcd34d; } .t-k { color: #64748b; } .t-ok { color: #6ee7b7; }
+
+  /* Durum renkleri */
+  .durumlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .durum { display: grid; grid-template-columns: 14px 1fr; gap: 4px 12px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--yuzey); }
+  .durum i { grid-row: span 2; width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; background: var(--r); box-shadow: 0 0 14px var(--r); }
+  .durum b { font: 600 16px/1.3 var(--baslik); }
+  .durum span { color: var(--soluk); font-size: 15px; line-height: 1.45; }
+
+  /* Diyagramlar */
+  figure { margin: 0; }
+  .sema { display: grid; gap: 28px; }
+  .sema figure { border: 1px solid var(--cizgi); border-radius: 18px; background: var(--yuzey); padding: 24px; }
+  .sema-kaydir { overflow-x: auto; }
+  .sema svg { display: block; width: 100%; min-width: 680px; max-width: 100%; height: auto; color: var(--metin); }
+  .sema svg text { font-family: var(--govde); font-size: 13px; fill: currentColor; }
+  .sema svg .alt { font-family: var(--kod); font-size: 11px; fill: var(--soluk); }
+  .sema svg .ok-yazi { font-family: var(--kod); font-size: 11px; fill: var(--soluk); }
+  .sema figcaption { margin-top: 16px; color: var(--soluk); font-size: 15px; max-width: 75ch; }
+  .sema figcaption b { color: var(--metin); font-weight: 600; }
+
+  /* Araç tablosu */
+  .tablo-kap { overflow-x: auto; border: 1px solid var(--cizgi); border-radius: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+  th { font: 600 12px/1 var(--baslik); letter-spacing: .14em; text-transform: uppercase; color: var(--soluk); background: var(--yuzey); }
+  tr:last-child td { border-bottom: 0; }
+  td code { color: var(--camgobegi); font-size: 14px; white-space: nowrap; }
+  td:last-child { color: #cfd4f1; }
+  .grup td { background: rgba(167, 139, 250, .06); font: 600 13px/1 var(--baslik); color: var(--mor); letter-spacing: .06em; }
+
+  /* Güvenlik */
+  .kurallar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .kural { padding: 22px 24px; border-radius: 16px; border: 1px solid var(--cizgi); background: var(--yuzey); display: grid; gap: 8px; min-width: 0; }
+  .kural h3 { font-size: 18px; }
+  .kural p { color: var(--soluk); font-size: 15.5px; }
+  .kural code { color: var(--metin); font-size: 14px; }
+
+  /* Kurulum */
+  .gerekler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 56px; }
+  .gerek { padding: 18px 20px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--yuzey); display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .gerek em { font: 600 11px/1 var(--baslik); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--bosta); }
+  .gerek em.ister { color: var(--soluk); }
+  .gerek b { font: 600 17px/1.3 var(--baslik); }
+  .gerek span { color: var(--soluk); font-size: 14.5px; line-height: 1.5; }
+  .gerek code, .komut-ic code, .sorun-ic code, .alt-bolum p code { color: var(--metin); font-size: .9em; }
+  .kurulum { display: grid; gap: 40px; max-width: 880px; counter-reset: adim; }
+  .komut { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .komut .no { font: 700 15px/36px var(--kod); color: var(--mor); text-align: center; border: 1px solid rgba(167, 139, 250, .45); border-radius: 50%; width: 36px; height: 36px; background: var(--yuzey); }
+  .komut-ic { display: grid; gap: 10px; min-width: 0; }
+  .komut-ic h3 { font-size: 21px; line-height: 36px; }
+  .komut-ic h3 small { font: 500 13px/1 var(--govde); color: var(--soluk); margin-left: 8px; letter-spacing: 0; }
+  .komut-ic p { color: #cfd4f1; }
+  .kod-etiket { font: 500 12px/1 var(--kod); color: var(--soluk); margin-top: 4px; }
+  .not { font-size: 15px; color: var(--soluk); padding: 2px 0 2px 14px; border-left: 2px solid var(--bosta); }
+  .not b { color: var(--bosta); font-weight: 600; }
+  .not.ipucu { border-left-color: var(--bekliyor); }
+  .not.ipucu b { color: var(--bekliyor); }
+  .komut-ic .tablo-kap { margin-top: 4px; }
+  .komut-ic table { font-size: 14.5px; }
+  .os-sec { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 5; display: flex; width: fit-content; align-items: center; gap: 4px;
+    padding: 5px; margin-bottom: 36px; border-radius: 14px; border: 1px solid rgba(167, 139, 250, .35); background: rgba(18, 20, 44, .94);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+  .os-sec span { font: 500 13px/1 var(--govde); color: var(--soluk); padding: 0 8px 0 8px; }
+  .os-sec button { border: 0; background: none; color: var(--soluk); border-radius: 10px; padding: 10px 18px; font: 600 14px/1 var(--baslik); cursor: pointer; }
+  .os-sec button[aria-pressed="true"] { background: var(--mor-koyu); color: #fff; }
+  .os-sec button:focus-visible { outline: 2px solid var(--camgobegi); outline-offset: 2px; }
+  #kurulum[data-secili="win"] [data-os="mac"], #kurulum[data-secili="mac"] [data-os="win"] { display: none; }
+  .os { display: grid; gap: 8px; min-width: 0; }
+  .grup-bas { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--cizgi); }
+  .grup-bas span { font: 700 13px/1 var(--kod); color: var(--camgobegi); letter-spacing: .1em; }
+  .grup-bas h3 { font-size: 26px; }
+  .alt-bolum h4 { font: 600 17px/1.3 var(--baslik); margin: 10px 0 0; }
+  .karsilik td:first-child { color: var(--metin); font-weight: 500; white-space: nowrap; }
+  .alt-bolum { margin-top: 72px; display: grid; gap: 18px; max-width: 880px; }
+  .alt-bolum > p { color: var(--soluk); }
+  .sorunlar { display: grid; gap: 10px; }
+  .sorun { border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); }
+  .sorun summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; font: 600 16px/1.4 var(--baslik); }
+  .kod { min-width: 0; }
+  .sorun summary::-webkit-details-marker { display: none; }
+  .sorun summary::after { content: "+"; flex: none; font: 500 20px/1 var(--kod); color: var(--mor); }
+  .sorun[open] summary::after { content: "−"; }
+  .sorun summary:focus-visible { outline: 2px solid var(--camgobegi); outline-offset: 2px; border-radius: 14px; }
+  kbd { font: 500 .85em/1 var(--kod); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--cizgi); border-bottom-width: 2px; background: var(--yuzey-2); color: var(--metin); }
+  .sorun-ic { padding: 0 20px 18px; display: grid; gap: 10px; color: #cfd4f1; font-size: 15.5px; }
+  .kod { display: flex; align-items: center; gap: 10px; border: 1px solid var(--cizgi); background: #070916; border-radius: 12px; padding: 4px 4px 4px 16px; }
+  .kod code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 14px; padding-block: 10px; color: #e2e8f0; }
+  .kopyala { flex: none; border: 1px solid var(--cizgi); background: var(--yuzey-2); color: var(--metin); border-radius: 9px; padding: 8px 12px;
+    font: 500 13px/1 var(--govde); cursor: pointer; }
+  .kopyala:hover { border-color: var(--mor); }
+
+  /* Kaynaklar */
+  .kaynak-tablo td:first-child { color: var(--metin); font-weight: 500; }
+  .kaynak-tablo td:nth-child(3) { white-space: nowrap; color: var(--bosta); font-size: 14px; }
+  .kaynak-tablo td a code, .kaynak-liste a code { color: var(--camgobegi); }
+  .kaynak-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0 16px; }
+  .kaynak-kart { padding: 22px 24px; border-radius: 16px; border: 1px solid var(--cizgi); background: var(--yuzey); display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .kaynak-kart h3 { font-size: 18px; }
+  .kaynak-kart p { color: var(--soluk); font-size: 15.5px; }
+  .kaynak-kart code { color: var(--metin); font-size: 14px; word-break: break-word; }
+  .kaynak-liste .sorun-ic p { color: var(--soluk); font-size: 14.5px; line-height: 1.8; }
+  .kaynak-liste .sorun-ic b { color: var(--metin); }
+
+  /* Prompt arşivi */
+  .ilke { padding: 26px 28px; border-radius: 18px; border: 1px solid rgba(167, 139, 250, .45); background: linear-gradient(160deg, var(--yuzey-2), var(--yuzey));
+    display: grid; gap: 10px; margin-bottom: 28px; max-width: 880px; }
+  .ilke-bas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ilke h3 { font-size: 22px; }
+  .ilke > p { color: #cfd4f1; }
+  .ilke .ilke-alt { color: var(--soluk); font-size: 15.5px; }
+  .ilke-alt b { color: var(--metin); font-family: var(--kod); font-weight: 500; font-size: 14px; }
+  .prompt-liste { display: grid; gap: 10px; max-width: 880px; }
+  .prompt-arac { display: flex; justify-content: flex-end; }
+  .tum-ac { border: 1px solid var(--cizgi); background: var(--yuzey-2); color: var(--metin); border-radius: 9px; padding: 8px 14px; font: 500 13px/1 var(--govde); cursor: pointer; }
+  .tum-ac:hover { border-color: var(--mor); }
+  .prompt { border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); }
+  .prompt[open] { border-color: rgba(167, 139, 250, .4); }
+  .prompt summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 16px 20px; }
+  .prompt summary::-webkit-details-marker { display: none; }
+  .prompt summary::after { content: "+"; font: 500 20px/1 var(--kod); color: var(--mor); }
+  .prompt[open] summary::after { content: "−"; }
+  .prompt summary:focus-visible { outline: 2px solid var(--camgobegi); outline-offset: 2px; border-radius: 14px; }
+  .pr-no { font: 700 14px/1 var(--kod); color: var(--mor); }
+  .pr-baslik { font: 600 16px/1.35 var(--baslik); }
+  .pr-durum { font: 600 11px/1 var(--baslik); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  .pr-durum.uygulandi { color: var(--bosta); background: rgba(52, 211, 153, .1); border: 1px solid rgba(52, 211, 153, .35); }
+  .pr-durum.uygulanmadi { color: var(--bekliyor); background: rgba(250, 204, 21, .08); border: 1px solid rgba(250, 204, 21, .35); }
+  .prompt-ic { padding: 4px 22px 22px 56px; display: grid; gap: 10px; color: #cfd4f1; font-size: 15.5px; }
+  .prompt-ic h4 { font: 600 13px/1.3 var(--baslik); letter-spacing: .12em; text-transform: uppercase; color: var(--camgobegi); margin: 8px 0 0; }
+  .prompt-ic ul, .prompt-ic ol, .sonra { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .prompt-ic li::marker, .sonra li::marker { color: var(--mor); }
+  .prompt-ic code { color: var(--metin); font-size: 14px; }
+  .prompt-ic b { color: var(--metin); }
+  .prompt-ic .pr-kabul { padding: 10px 14px; border-radius: 10px; background: rgba(52, 211, 153, .07); border: 1px solid rgba(52, 211, 153, .25); }
+  .prompt-ic .pr-kabul b { color: var(--bosta); }
+  .sonra { color: #cfd4f1; }
+  @media (max-width: 860px) {
+    .kaynak-alt { grid-template-columns: 1fr; }
+    .prompt summary { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .prompt summary .pr-durum { grid-column: 2; justify-self: start; }
+    .prompt summary::after { grid-row: 1; grid-column: 3; }
+    .prompt-ic { padding: 4px 18px 20px; }
+  }
+
+  footer { border-top: 1px solid var(--cizgi); padding-block: 40px 56px; color: var(--soluk); font-size: 14px; display: grid; gap: 10px; }
+  footer b { color: var(--metin); font-family: var(--baslik); }
+
+  @media (max-width: 860px) {
+    .hero-ust, .karsi, .adim, .kurallar { grid-template-columns: 1fr; }
+    .gerekler { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .komut { grid-template-columns: 1fr; gap: 10px; }
+    .adim:nth-child(even) .adim-gorsel { order: 0; }
+    .durumlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    section { padding-block: 56px; }
+  }
+  @media (max-width: 480px) {
+    .durumlar, .gerekler { grid-template-columns: 1fr; }
+    body { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dugme, .kopyala { transition: border-color .15s ease; }
+  }
+</style>
+
+<div class="kap">
+  <header class="hero">
+    <div class="hero-ust">
+      <div>
+        <p class="ust-etiket">Claude Code + MCP · yerel 3B panel</p>
+        <h1 style="margin-top:18px">PINAR <span>HQ</span></h1>
+      </div>
+      <div>
+        <p class="giris">Claude Code ajanlarınız için canlı bir ofis. Hangi ajanın ne üzerinde çalıştığını, kimin onay beklediğini ve hangi toplantının sürdüğünü tek ekranda görürsünüz.</p>
+        <div class="dugmeler">
+          <a class="dugme ana" href="#video">▶ Tanıtımı izle</a>
+          <a class="dugme" href="https://claude.ai/artifact/1oJvUL9KMdVj68fdBn3J9B" target="_blank" rel="noopener">3B ofisi gez ↗</a>
+          <a class="dugme" href="#kurulum">Kurulum</a>
+          <a class="dugme" href="#promptlar">Promptlar</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="video">
+      <div class="ekran">
+        <video controls playsinline preload="metadata" poster="medya/poster.jpg" src="medya/pinar-hq-tanitim.mp4" aria-label="PINAR HQ tanıtım videosu"></video>
+      </div>
+      <div class="ekran-alt">
+        <span>Tanıtım videosu · 103 sn · sesli</span>
+        <span>Videodaki her değişiklik gerçek bir MCP çağrısıyla yapıldı.</span>
+      </div>
+    </div>
+
+    <ul class="olgular">
+      <li><b>15</b>MCP aracı</li>
+      <li><b>6</b>ajan durumu, her biri bir renk</li>
+      <li><b>2</b>bina: loft ve üç katlı kampüs</li>
+      <li><b>31</b>çalışan, 18 departman</li>
+      <li><b>1</b>onay = 1 komut, parolanızla imzalı</li>
+    </ul>
+  </header>
+
+  <section aria-labelledby="gez">
+    <div class="gez">
+      <a class="gez-gorsel" href="https://claude.ai/artifact/1oJvUL9KMdVj68fdBn3J9B" target="_blank" rel="noopener" aria-label="3B ofisi yeni sekmede aç">
+        <img src="medya/cozum.jpg" alt="PINAR HQ'nun genel görünümü: solda iki katlı loft ve çatı terası, sağda cam köprüyle bağlı üç katlı kampüs binası; kampüsün yanında jeneratör ve soğutma grupları" loading="lazy" width="1920" height="1080">
+        <span class="gez-oynat">3B · etkileşimli</span>
+      </a>
+      <div class="gez-metin">
+        <p class="ust-etiket">Kendiniz deneyin</p>
+        <h2 id="gez">Ofisi tarayıcıda gezin</h2>
+        <p>Gerçek panelin salt okunur demosu. Sürükleyerek döndürün, tekerlekle yakınlaşın, bir odaya tıklayıp ajanın panelini açın. Örnek durumda loftta ve kampüste altı ajan çalışıyor, ikisi molada ve bir push onayı bekliyor. Kat çubuğundan <b>Genel</b>, <b>Loft</b> ve <b>Kampüs</b> görünümleri arasında geçin.</p>
+        <div class="dugmeler" style="margin-top:4px">
+          <a class="dugme ana" href="https://claude.ai/artifact/1oJvUL9KMdVj68fdBn3J9B" target="_blank" rel="noopener">3B ofisi aç ↗</a>
+        </div>
+        <p class="gez-not">İlk açılışta yaklaşık 40 MB indirilir; masaüstü tarayıcı önerilir. Demoda yapılan değişiklikler kaydedilmez.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="neden">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Neden</p>
+      <h2 id="neden">Ajanlar arka planda çalışır. Siz de olan biteni görün.</h2>
+      <p>Birden fazla ajan aynı anda iş görmeye başlayınca terminal çıktısı yetmez. PINAR HQ aynı kayıtları bir ofis olarak gösterir.</p>
+    </div>
+    <div class="karsi">
+      <div>
+        <h3>Yalnızca terminalde</h3>
+        <ul>
+          <li>Ajan çıktıları akıp gider; kimin ne yaptığını bulmak için geriye kaydırırsınız.</li>
+          <li>Onay bekleyen bir push ya da e-posta gözden kaçabilir.</li>
+          <li>Toplantı, arama ve mesaj kayıtları dosyalarda kalır.</li>
+        </ul>
+      </div>
+      <div class="iyi">
+        <h3>PINAR HQ ile</h3>
+        <ul>
+          <li>Her çalışanın adı, unvanı ve işine göre döşenmiş bir odası var; oda durum rengine bürünür, monitörde gerçek görevin başlığı yazar.</li>
+          <li>Bekleyen onaylar sayaçta ve panelde görünür; onay yoksa push komutu çalışmaz.</li>
+          <li>Toplantıya çağrılan ajanlar toplantı odasına yürür, masaya oturur.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="akis">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Nasıl çalışır</p>
+      <h2 id="akis">Bir görevin ofisteki yolculuğu</h2>
+      <p>Aşağıdaki kareler tanıtım videosundan. Her adımda ekranda görünen değişikliği tetikleyen MCP çağrısı yanında yazıyor.</p>
+    </div>
+    <ol class="adimlar" style="list-style:none;margin:0;padding:0">
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/gorev.jpg" alt="Üst katta ajan odaları; raporcunun odası halkayla işaretli, sağ üstte ajan_gorevlendir çağrısını gösteren terminal kartı" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">ADIM 1</span>
+          <h3>Görev verin</h3>
+          <p>Claude Code görevi <code>ajan_gorevlendir</code> aracıyla atar. Ajanın odası mora döner, monitöründe görevin başlığı belirir, üst çubuktaki “Çalışan Ajan” sayacı bir artar.</p>
+          <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Claude Code → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">ajan_gorevlendir</span> <span class="t-k">ajan=</span><span class="t-s">"kodcu"</span> <span class="t-k">baslik=</span><span class="t-s">"Giriş sayfası hatasını düzelt"</span>
+<span class="t-ok">✓ G-0001 görevi kodcu ajanına atandı. Ajan çalışıyor.</span></pre></div>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/takip.jpg" alt="Kodcunun odasına yakın plan; sağda durum, aktif görev ve kontrol düğmelerini gösteren ajan paneli" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">ADIM 2</span>
+          <h3>Takip edin</h3>
+          <p>Bir odaya tıkladığınızda kamera yaklaşır ve yan panel açılır: durum, aktif görev, öncelik ve görev geçmişi. Görevi panelden tamamlayabilir, durdurabilir ya da beklemeye alabilirsiniz.</p>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/ekip.jpg" alt="Toplantı odası; ajanlar masaya oturuyor, sağda toplantının katılımcılarını ve gündemini gösteren panel" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">ADIM 3</span>
+          <h3>Birlikte çalışırlar</h3>
+          <p>Toplantı, arama ve mesaj kayıtları sahneye yansır. Katılımcılar merdivenden inip toplantı odasına yürür, masaya oturur ve konuşana döner. Kayıt yoksa sahnede sohbet uydurulmaz.</p>
+          <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Claude Code → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">toplanti_yonet</span> <span class="t-k">islem=</span><span class="t-s">"baslat"</span> <span class="t-k">konu=</span><span class="t-s">"Sprint planlama"</span>
+<span class="t-ok">✓ T-0001 başladı: kodcu, arastirmaci, raporcu</span></pre></div>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/onay.jpg" alt="Ofisin genel görünümü; sağda bekleyen push onayı, solda node onay.js onayla komutunu gösteren terminal kartı" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">ADIM 4</span>
+          <h3>Kritik işler size sorulur</h3>
+          <p>Push, deploy, e-posta ya da paylaşımdan önce ajan <code>onay_iste</code> ile çalıştıracağı tam komutu bildirir. Siz kendi terminalinizden komutu, hedefi ve commit'i görür, parolanızla onaylarsınız. Onay yalnızca o komut için, bir kez geçerlidir; imzasız ya da değiştirilmiş onay hiçbir işlemi açmaz.</p>
+          <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Kodcu → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">onay_iste</span> <span class="t-k">tur=</span><span class="t-s">"push"</span> <span class="t-k">komut=</span><span class="t-s">"git push origin main"</span>
+<span class="t-ok">✓ O-0001 (git push) bekliyor. İşlem onaylanana dek engelli.</span>
+<span class="t-k">$</span> <span class="t-a">node onay.js onayla</span> <span class="t-s">O-0001</span>    <span class="t-k"># sizin terminalinizde</span></pre></div>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/sonuc.jpg" alt="Görevler tamamlandıktan sonra ofisin genel görünümü; ajan_durum_guncelle çağrılarını gösteren terminal kartı" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">SONUÇ</span>
+          <h3>Her şey kayıt altında</h3>
+          <p>Görev bitince ajan <code>boşta</code> durumuna döner, görev geçmişe yazılır ve ajan odasına geri yürür. Üst çubuktaki sayaçlar aynı anda güncellenir.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="icerisi">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Ofisin içi</p>
+      <h2 id="icerisi">Operasyon odası, kampüs ve çatı terası</h2>
+      <p>Bazı ajanlar kapalı Kontrol Merkezi'nde, kampüs ajanları departmanlarının odasında çalışır; molada herkes kafeteryaya ya da çatıya çıkabilir.</p>
+    </div>
+    <ol class="adimlar" style="list-style:none;margin:0;padding:0">
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/kontrol.jpg" alt="Kontrol Merkezi: füme cam bölmeli kapalı oda, beş panelli video duvarı, iki sıra konsol ve konsollarda çalışan operasyon ajanları" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">KONTROL MERKEZİ</span>
+          <h3>Operasyon ekibi konsollarda</h3>
+          <p>İzleme, bilgi güvenliği ve sürüm ajanları alt kattaki kapalı operasyon odasında çalışır. Video duvarı canlı ofis verisini, bekleyen onayları ve konsollardaki ajanları gösterir. Bir ajanı buraya yerleştirmek için <code>ajan_ekle</code> aracında <code>calisma_alani: "kontrol-merkezi"</code> yeterlidir.</p>
+          <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Claude Code → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">ajan_gorevlendir</span> <span class="t-k">ajan=</span><span class="t-s">"izleyici"</span> <span class="t-k">baslik=</span><span class="t-s">"Gece test çalışmasını izle"</span>
+<span class="t-ok">✓ G-0004 · Barış Koç konsolunda çalışıyor</span></pre></div>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/kampus.jpg" alt="Kampüs binası kesitten: üç kat üst üste; solda yangın merdiveni, asansörler ve WC çekirdeği, üst katta sunucu odası ve SOC, ortada yazılım departmanları, zeminde resepsiyon, konferans salonu ve kafeterya" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">KAMPÜS</span>
+          <h3>Üç katlı kurumsal bina</h3>
+          <p>Loftun yanındaki kulede, cam köprüyle bağlı bina. 1. katta resepsiyon, CEO odası, yönetim kurulu, konferans salonu ve kafeterya; 2. katta yazılım ve teknik departmanlar; 3. katta sunucu odası, SOC ve laboratuvarlar. Her katta yangın merdiveni, asansör, WC, elektrik panosu ve kat network kabineti var. Karakterler katlar arasında merdivenden, binalar arasında köprüden yürür.</p>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/departman.jpg" alt="Backend Development odasına yakın plan: üç masada Atlas, Mert ve Nova; Atlas ve Nova'nın ekranlarında kod; sağdaki panelde departmanın ekibi" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">DEPARTMAN</span>
+          <h3>Her ajan kendi ekibinde</h3>
+          <p>22 uzman ajan 18 departmana dağılır. Görev ilgili uzmana gider; ajan departmanındaki masasında çalışır, departman paneli ekibi ve görevleri gösterir. Yeni bir kampüs ajanı <code>calisma_alani: "kampus"</code> ve <code>departman</code> ile eklenir; oda doluysa sunucu reddeder.</p>
+          <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Claude Code → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">ajan_gorevlendir</span> <span class="t-k">ajan=</span><span class="t-s">"php-api"</span> <span class="t-k">baslik=</span><span class="t-s">"Ödeme API uç noktası"</span>
+<span class="t-ok">✓ G-0005 · Atlas, Backend Development'ta çalışıyor</span></pre></div>
+        </div>
+      </li>
+      <li class="adim">
+        <div class="adim-gorsel"><img src="medya/cati.jpg" alt="Çatı katı: ceviz pergolalı tik terasta yemekhane ve siyah çelik çerçeveli cam serada kış bahçesi; ajanlar masada yemek yiyor" loading="lazy" width="1920" height="1080"></div>
+        <div class="adim-metin">
+          <span class="adim-no">ÇATI</span>
+          <h3>Yemekhane ve kış bahçesi</h3>
+          <p>Merdiven çatıya çıkar. Pergolalı yemekhanede büfe, uzun ortak masa, bistro masaları ve teras barı var. Molada yemek seçen ajan tabağını büfeden alıp burada yer. Yanındaki cam serada çeşme, zeytin ağaçları ve okuma köşesi bulunur.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="durumlar">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Renk kodu</p>
+      <h2 id="durumlar">Odanın rengi ajanın durumunu söyler</h2>
+      <p>Holografik pano, masa altı ışığı, masanın çevresindeki hale ve kapı üstü ışığı aynı rengi taşır.</p>
+    </div>
+    <div class="durumlar">
+      <div class="durum" style="--r:var(--bosta)"><i></i><b>Boşta</b><span>Masasında oturur, yeni işe hazırdır.</span></div>
+      <div class="durum" style="--r:var(--calisiyor)"><i></i><b>Çalışıyor</b><span>Klavyede yazar; monitörler canlı, oda ışığı artar.</span></div>
+      <div class="durum" style="--r:var(--bekliyor)"><i></i><b>Bekliyor</b><span>Görevi korunur; örneğin onay bekler.</span></div>
+      <div class="durum" style="--r:var(--hata)"><i></i><b>Hata</b><span>Işıklar yanıp söner, görev atanamaz.</span></div>
+      <div class="durum" style="--r:var(--molada)"><i></i><b>Molada</b><span>Mutfakta kahve hazırlar ya da çatıdaki yemekhanede yer; mola odasında dinlenir.</span></div>
+      <div class="durum" style="--r:var(--devredisi)"><i></i><b>Devre dışı</b><span>Karakter görünmez, ekranlar kapanır.</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mimari">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Mimari</p>
+      <h2 id="mimari">İki yol: canlı görüntü ve onay kapısı</h2>
+      <p>MCP sunucusu ile panel aynı veri dosyalarını ve aynı kodu kullanır. Panelde sahte ya da sabit yazılmış veri yoktur.</p>
+    </div>
+    <div class="sema">
+      <figure>
+        <div class="sema-kaydir">
+          <svg viewBox="0 0 960 150" role="img" aria-label="Claude Code ajanları MCP sunucusunu stdio üzerinden çağırır; sunucu data klasöründeki JSON dosyalarına yazar; panel sunucusu dosya değişikliğini izleyip SSE ile 3B ofise anında gönderir.">
+            <defs>
+              <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+              <marker id="ok-mor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#a78bfa"/></marker>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2">
+              <rect x="1" y="40" width="136" height="70" rx="12"/>
+              <rect x="207" y="40" width="136" height="70" rx="12"/>
+              <rect x="413" y="40" width="136" height="70" rx="12"/>
+              <rect x="619" y="40" width="136" height="70" rx="12"/>
+            </g>
+            <rect x="823" y="40" width="136" height="70" rx="12" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+            <text x="69" y="70" text-anchor="middle">Claude Code</text><text class="alt" x="69" y="90" text-anchor="middle">ajanlar</text>
+            <text x="275" y="70" text-anchor="middle">MCP sunucusu</text><text class="alt" x="275" y="90" text-anchor="middle">index.js</text>
+            <text x="481" y="70" text-anchor="middle">Veri dosyaları</text><text class="alt" x="481" y="90" text-anchor="middle">data/*.json</text>
+            <text x="687" y="70" text-anchor="middle">Panel sunucusu</text><text class="alt" x="687" y="90" text-anchor="middle">sunucu.js · :3333</text>
+            <text x="891" y="70" text-anchor="middle">3B ofis</text><text class="alt" x="891" y="90" text-anchor="middle">tarayıcı</text>
+            <g stroke="currentColor" stroke-width="1.4">
+              <line x1="139" y1="75" x2="203" y2="75" marker-end="url(#ok)"/>
+              <line x1="345" y1="75" x2="409" y2="75" marker-end="url(#ok)"/>
+              <line x1="551" y1="75" x2="615" y2="75" marker-end="url(#ok)"/>
+            </g>
+            <line x1="757" y1="75" x2="819" y2="75" stroke="#a78bfa" stroke-width="2" marker-end="url(#ok-mor)"/>
+            <text class="ok-yazi" x="171" y="62" text-anchor="middle">stdio</text>
+            <text class="ok-yazi" x="377" y="62" text-anchor="middle">yazar</text>
+            <text class="ok-yazi" x="583" y="62" text-anchor="middle">fs.watch</text>
+            <text class="ok-yazi" x="788" y="62" text-anchor="middle" style="fill:#a78bfa">SSE</text>
+            <text class="ok-yazi" x="480" y="140" text-anchor="middle">panelden yapılan işlemler (görev başlat, mesaj, toplantı) aynı dosyalara yazılır</text>
+          </svg>
+        </div>
+        <figcaption><b>Canlı görüntü.</b> Bir ajan MCP aracını çağırdığında sunucu JSON dosyasına yazar. Panel sunucusu değişikliği görür ve SSE akışıyla tarayıcıya iletir; sahne yeniden yüklenmeden güncellenir. Bağlantı koparsa sayfa kendiliğinden yeniden bağlanır.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="sema-kaydir">
+          <svg viewBox="0 0 900 240" role="img" aria-label="Ajanın git push komutu önce onay kapısı hook'una gelir; hook approvals.json dosyasındaki onayın imzasını, komutunu, hedefini ve commit'ini denetler; geçerli onay varsa komut bir kez çalışır, yoksa engellenir. Onayı yalnızca yönetici node onay.js onayla ile parolasını girerek imzalar.">
+            <defs>
+              <marker id="ok2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+              <marker id="ok-yesil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker>
+              <marker id="ok-kirmizi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f87171"/></marker>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2">
+              <rect x="1" y="16" width="200" height="64" rx="12"/>
+              <rect x="1" y="150" width="200" height="64" rx="12"/>
+              <rect x="320" y="16" width="210" height="64" rx="12"/>
+            </g>
+            <rect x="320" y="150" width="210" height="64" rx="12" fill="rgba(56,189,248,.10)" stroke="#38bdf8" stroke-width="1.5"/>
+            <rect x="680" y="112" width="200" height="48" rx="12" fill="rgba(52,211,153,.10)" stroke="#34d399" stroke-width="1.5"/>
+            <rect x="680" y="182" width="200" height="48" rx="12" fill="rgba(248,113,113,.10)" stroke="#f87171" stroke-width="1.5"/>
+            <text x="101" y="44" text-anchor="middle">Siz (yönetici)</text><text class="alt" x="101" y="63" text-anchor="middle">node onay.js onayla O-0001</text>
+            <text x="101" y="178" text-anchor="middle">Ajanın komutu</text><text class="alt" x="101" y="197" text-anchor="middle">git push origin main</text>
+            <text x="425" y="44" text-anchor="middle">Onay kayıtları</text><text class="alt" x="425" y="63" text-anchor="middle">data/approvals.json</text>
+            <text x="425" y="178" text-anchor="middle">Onay kapısı</text><text class="alt" x="425" y="197" text-anchor="middle">hooks/onay-kapisi.js</text>
+            <text x="780" y="141" text-anchor="middle">Komut bir kez çalışır</text>
+            <text x="780" y="211" text-anchor="middle">Komut engellenir</text>
+            <g stroke="currentColor" stroke-width="1.4">
+              <line x1="203" y1="48" x2="316" y2="48" marker-end="url(#ok2)"/>
+              <line x1="203" y1="182" x2="316" y2="182" marker-end="url(#ok2)"/>
+              <line x1="425" y1="82" x2="425" y2="146" marker-end="url(#ok2)"/>
+            </g>
+            <polyline points="532,174 600,136 676,136" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ok-yesil)"/>
+            <polyline points="532,190 600,206 676,206" fill="none" stroke="#f87171" stroke-width="1.6" marker-end="url(#ok-kirmizi)"/>
+            <text class="ok-yazi" x="260" y="38" text-anchor="middle">onay yazar</text>
+            <text class="ok-yazi" x="260" y="172" text-anchor="middle">PreToolUse</text>
+            <text class="ok-yazi" x="436" y="118">okur</text>
+            <text class="ok-yazi" x="606" y="126" style="fill:#34d399">geçerli onay</text>
+            <text class="ok-yazi" x="606" y="226" style="fill:#f87171">onay yok</text>
+          </svg>
+        </div>
+        <figcaption><b>Onay kapısı.</b> Claude Code her kabuk komutundan, dosya yazımından ve kod çalıştıran MCP aracından önce hook'u çalıştırır. Dış işlem (push, deploy, e-posta, paylaşım) için yöneticinin parolasıyla imzalanmış, o komuta bağlı ve kullanılmamış bir onay yoksa işlem çalışmaz. Push onayı ayrıca hedef adrese ve commit'e bağlıdır. git ve gh için izin listesi kullanılır; gizlenmiş ya da bilinmeyen alt komutlar onaya düşer, çalıştırılan betikler taranır ve kapının kendi dosyaları ajanlara karşı korunur. <b>Sınır:</b> ajanla siz aynı işletim sistemi hesabındasınız; kapı kazara ve talimatla yapılan işlemleri durdurur, kasıtlı atlatmayı zorlaştırır ama mutlak değildir. Kesin sınır için GitHub'da dal korumasını açın.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="araclar">
+    <div class="bolum-bas">
+      <p class="ust-etiket">MCP araçları</p>
+      <h2 id="araclar">Claude Code'un ofiste kullandığı 15 araç</h2>
+      <p>Tüm girdiler Zod ile doğrulanır; yanıtlar kısa ve Türkçedir. Onay veren bir araç bilerek yoktur.</p>
+    </div>
+    <div class="tablo-kap">
+      <table>
+        <thead><tr><th scope="col">Araç</th><th scope="col">Ne yapar</th></tr></thead>
+        <tbody>
+          <tr class="grup"><td colspan="2">Mesai ve ajanlar</td></tr>
+          <tr><td><code>mesai_yonet</code></td><td>Mesaiyi başlatır, bitirir ya da durumunu gösterir.</td></tr>
+          <tr><td><code>ajanlari_listele</code></td><td>Ajanları ve durumlarını listeler.</td></tr>
+          <tr><td><code>ajan_ekle</code></td><td>Ofise yeni ajan ekler; odası kendiliğinden kurulur.</td></tr>
+          <tr><td><code>ajan_sil</code></td><td>Ajanı kaldırır; aktif görevi varsa reddeder, görev geçmişi kalır.</td></tr>
+          <tr><td><code>ajan_durum_guncelle</code></td><td>Ajan durumunu değiştirir; boşta yapılınca aktif görev tamamlanır.</td></tr>
+          <tr class="grup"><td colspan="2">Görevler</td></tr>
+          <tr><td><code>ajan_gorevlendir</code></td><td>Ajana görev atar; ajan çalışıyor durumuna geçer.</td></tr>
+          <tr><td><code>gorevleri_listele</code></td><td>Aktif ve tamamlanan görevleri listeler.</td></tr>
+          <tr class="grup"><td colspan="2">İletişim</td></tr>
+          <tr><td><code>mesaj_gonder</code></td><td>Ajanlar arası ya da yöneticiye mesaj kaydı oluşturur.</td></tr>
+          <tr><td><code>arama_yonet</code></td><td>Telefon araması başlatır ya da bitirir; meşgul ajan aranamaz.</td></tr>
+          <tr><td><code>toplanti_yonet</code></td><td>Toplantı ya da bir ajanın odasında ziyaret başlatır, bitirir.</td></tr>
+          <tr><td><code>iletisim_gecmisi</code></td><td>Mesaj, arama ve toplantı kayıtlarını listeler.</td></tr>
+          <tr class="grup"><td colspan="2">Kod ve dosyalar</td></tr>
+          <tr><td><code>proje_analiz</code></td><td>Proje klasörünü salt okunur özetler.</td></tr>
+          <tr><td><code>kod_incele</code></td><td>Tek dosyada sözdizimi, güvenlik ve kalite bulguları çıkarır.</td></tr>
+          <tr><td><code>yedek_al</code></td><td>Dosyanın tarihli kopyasını <code>yedek/</code> klasörüne alır.</td></tr>
+          <tr class="grup"><td colspan="2">Güvenlik</td></tr>
+          <tr><td><code>onay_iste</code></td><td>Dış işlem için yöneticiden onay ister ya da onayın durumunu sorgular.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="guvenlik">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Güvenlik</p>
+      <h2 id="guvenlik">Ofis sizin bilgisayarınızda kalır</h2>
+    </div>
+    <div class="kurallar">
+      <div class="kural"><h3>Yalnızca yerel ağ</h3><p>Panel sunucusu yalnızca <code>127.0.0.1</code> üzerinde dinler ve başka sitelerden gelen istekleri reddeder. Kimlik doğrulama olmadığı için ağa açılmaz.</p></div>
+      <div class="kural"><h3>Anahtarlar .env'de</h3><p>API anahtarları yalnızca <code>.env</code> dosyasında durur. Hook, bu dosyanın <code>git add</code> ile eklenmesini ve ağ komutlarıyla gönderilmesini engeller.</p></div>
+      <div class="kural"><h3>Önce yedek</h3><p>Bir dosya değişmeden önce <code>yedek_al</code> ile <code>yedek/&lt;ad&gt;.&lt;YYYYMMDD-HHMM&gt;</code> kopyası alınır.</p></div>
+      <div class="kural"><h3>Ölçülü dış veri</h3><p>Gerçek zamanlı gökyüzü için hava servisine yalnızca enlem ve boylam gider. <code>HAVA_CANLI=0</code> bu isteği tümüyle kapatır.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="kurulum-baslik" id="kurulum" data-secili="win">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Kurulum</p>
+      <h2 id="kurulum-baslik">Adım adım kurulum</h2>
+      <p>Sıfırdan başlayan bir bilgisayar için on iki adım: önce araçlar (Git, Node.js, Claude Code), sonra proje, en sonda çalıştırma ve test. İşletim sisteminizi seçin; bütün komutlar ona göre değişir.</p>
+    </div>
+
+    <div class="os-sec" role="group" aria-label="İşletim sistemi">
+      <span>Komutlar:</span>
+      <button type="button" data-os-sec="win" aria-pressed="true">Windows</button>
+      <button type="button" data-os-sec="mac" aria-pressed="false">macOS</button>
+    </div>
+
+    <div class="gerekler" role="list" aria-label="Gereksinimler">
+      <div class="gerek" role="listitem"><em>Zorunlu</em><b>Git</b><span>Projeyi indirmek ve güncel tutmak için. 2. adımda kurulur.</span></div>
+      <div class="gerek" role="listitem"><em>Zorunlu</em><b>Node.js 18+</b><span>MCP sunucusu ve panel Node ile çalışır. 3. adımda kurulur.</span></div>
+      <div class="gerek" role="listitem"><em>Zorunlu</em><b>Claude Code</b><span>Ajanlar ofise MCP üzerinden bağlanır; Claude hesabıyla giriş gerekir.</span></div>
+      <div class="gerek" role="listitem"><em>Zorunlu</em><b>İnternet ve ~100 MB disk</b><span>3B varlıklar (~92 MB) bir kez iner. Three.js her açılışta CDN'den yüklenir.</span></div>
+    </div>
+
+    <div class="kurulum">
+      <div class="grup-bas"><span>BÖLÜM 1</span><h3>Araçları kurun</h3></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">1</span><div class="komut-ic">
+        <h3>Terminali açın</h3>
+        <div class="os" data-os="win"><p>Başlat menüsüne <b>PowerShell</b> yazın ve <b>Windows PowerShell</b>'i açın; Windows 11'deki <b>Terminal</b> uygulaması da olur. Yönetici olarak açmanız gerekmez. Kurulumda Windows'un paket yöneticisi <code>winget</code> kullanılır; varlığını kontrol edin:</p></div>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>winget --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p><kbd>⌘</kbd>+<kbd>Boşluk</kbd> ile Spotlight'ı açın, <b>Terminal</b> yazıp <kbd>Enter</kbd>'a basın. Kurulumda macOS paket yöneticisi Homebrew kullanılır. Kurulu değilse resmi kurulum komutunu çalıştırın; Mac şifreniz istenir:</p></div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>brew --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <p class="not" data-os="win"><b>Beklenen:</b> bir sürüm numarası (ör. <code>v1.9</code>). <code>winget</code> tanınmıyorsa Microsoft Store'dan <b>Uygulama Yükleyici</b>'yi (App Installer) güncelleyin.</p>
+        <p class="not ipucu" data-os="mac"><b>Apple Silicon (M1–M4):</b> Homebrew kurulumun sonunda “Next steps” altında iki satır yazar. <code>brew</code> bulunamıyorsa şu iki komutu çalıştırın:</p>
+        <div class="os" data-os="mac"><div class="kod"><code>echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' &gt;&gt; ~/.zprofile</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>eval "$(/opt/homebrew/bin/brew shellenv)"</code><button class="kopyala" type="button">Kopyala</button></div></div>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">2</span><div class="komut-ic">
+        <h3>Git'i kurun</h3>
+        <p>Git, projeyi indirmek ve güncellemeleri almak için kullanılır.</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>winget install --id Git.Git -e --source winget</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>brew install git</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <p>Kurulumdan sonra terminali <b>kapatıp yeniden açın</b>, sonra sürümü ve kimliğinizi ayarlayın. Bu üç komut Windows ve macOS'ta aynıdır:</p>
+        <div class="kod"><code>git --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git config --global user.name "Adınız Soyadınız"</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git config --global user.email "eposta@ornek.com"</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> <code>git version 2.x</code> gibi bir satır.</p>
+        <p class="not ipucu" data-os="mac"><b>İpucu:</b> macOS ilk <code>git</code> komutunda “komut satırı geliştirici araçları” penceresi açabilir; <b>Yükle</b>'ye basıp bitmesini bekleyin.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">3</span><div class="komut-ic">
+        <h3>Node.js'i kurun <small>18 ya da üstü</small></h3>
+        <p>MCP sunucusu ve 3B panel Node.js ile çalışır; <code>npm</code> onunla birlikte gelir. LTS sürümünü kurun.</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>winget install --id OpenJS.NodeJS.LTS -e --source winget</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>brew install node</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <p>Terminali kapatıp yeniden açın ve kontrol edin:</p>
+        <div class="kod"><code>node --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>npm --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> <code>v18</code> ya da daha yüksek bir sürüm (ör. <code>v22.x</code>).</p>
+        <p class="not ipucu" data-os="win"><b>“npm.ps1 yüklenemiyor” hatası:</b> PowerShell betik çalıştırmayı kapatmış olabilir. Yalnızca kendi kullanıcınız için şu ayarı yapın ve terminali yeniden açın:</p>
+        <div class="os" data-os="win"><div class="kod"><code>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code><button class="kopyala" type="button">Kopyala</button></div></div>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">4</span><div class="komut-ic">
+        <h3>Claude Code'u kurun</h3>
+        <p>Ajanlar ofise Claude Code üzerinden bağlanır. Resmi kurulum betiğini çalıştırın:</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>irm https://claude.ai/install.ps1 | iex</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <p>Alternatif olarak npm ile de kurabilirsiniz: <code>npm install -g @anthropic-ai/claude-code</code>. Terminali yeniden açıp kontrol edin; ilk <code>claude</code> çalıştırmasında tarayıcıda Claude hesabınızla giriş yaparsınız.</p>
+        <div class="kod"><code>claude --version</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> sürüm numarası yazar. “komut bulunamadı” derse terminali kapatıp yeniden açın.</p>
+      </div></div>
+
+      <div class="grup-bas"><span>BÖLÜM 2</span><h3>Projeyi kurun</h3></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">5</span><div class="komut-ic">
+        <h3>Projeyi Git ile indirin</h3>
+        <p>Projeyi GitHub'dan Masaüstü'ne klonlayın ve klasöre girin. Depo: <a href="https://github.com/CodeByPinar/agent-hq-3d" target="_blank" rel="noopener"><code>github.com/CodeByPinar/agent-hq-3d</code></a>.</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>cd $HOME\Desktop</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git clone https://github.com/CodeByPinar/agent-hq-3d.git</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>cd agent-hq-3d</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>cd ~/Desktop</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git clone https://github.com/CodeByPinar/agent-hq-3d.git</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>cd agent-hq-3d</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="kod"><code>git status</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> <code>git status</code> hata vermeden dalın adını yazar. Bundan sonraki bütün komutlar bu klasörde çalışır.</p>
+        <p class="not ipucu"><b>İpucu:</b> Proje size ZIP olarak geldiyse klasörü Masaüstü'ne çıkarın ve yalnızca ilk ve son <code>cd</code> komutunu çalıştırın.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">6</span><div class="komut-ic">
+        <h3>Bağımlılıkları kurun</h3>
+        <p>Yalnızca üç paket kurulur: Model Context Protocol SDK, araç şemaları için Zod ve <code>.env</code> okumak için dotenv. Panel ek paket gerektirmez. Komutlar iki sistemde de aynıdır.</p>
+        <div class="kod"><code>npm install</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>npm run check</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> <code>npm install</code> “added … packages” ile biter; <code>npm run check</code> hata yazmaz.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">7</span><div class="komut-ic">
+        <h3>Ayar dosyasını oluşturun <small>isteğe bağlı</small></h3>
+        <p>Sunucu <code>.env</code> olmadan varsayılan ayarlarla çalışır. Port, mesai saatleri ya da hava durumu konumunu değiştirmek isterseniz örnek dosyayı kopyalayıp açın:</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>Copy-Item .env.example .env</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>notepad .env</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>cp .env.example .env</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>open -e .env</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="tablo-kap">
+          <table>
+            <thead><tr><th scope="col">Değişken</th><th scope="col">Varsayılan</th><th scope="col">Ne işe yarar</th></tr></thead>
+            <tbody>
+              <tr><td><code>PANEL_PORT</code></td><td>3333</td><td>Panelin açıldığı port</td></tr>
+              <tr><td><code>MESAI_BASLANGIC</code> · <code>MESAI_BITIS</code></td><td>10:00 · 18:00</td><td>Mesai takvimi, Türkiye saati</td></tr>
+              <tr><td><code>MESAI_OTOMATIK</code></td><td>1</td><td><code>0</code> verilirse mesai yalnızca elle başlar ve biter</td></tr>
+              <tr><td><code>HAVA_CANLI</code></td><td>1</td><td>Gerçek gökyüzü; <code>0</code> hava servisine giden isteği tümüyle kapatır</td></tr>
+              <tr><td><code>HAVA_YER</code> · <code>HAVA_ENLEM</code> · <code>HAVA_BOYLAM</code></td><td>İstanbul</td><td>Gökyüzünün hesaplandığı konum</td></tr>
+              <tr><td><code>ONAY_GECERLILIK_DK</code></td><td>30</td><td>Verilen bir onayın kaç dakika geçerli kalacağı</td></tr>
+              <tr><td><code>YONETICI_ADI</code> · <code>YONETICI_UNVANI</code> · <code>KEDI_ADI</code></td><td>—</td><td>Panelde görünen yönetici ve ofis kedisi adları</td></tr>
+              <tr><td><code>SANAL_OFIS_DATA_DIR</code> · <code>SANAL_OFIS_YEDEK_DIR</code></td><td>data · yedek</td><td>Kayıtların ve yedeklerin tutulduğu klasörler</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="not ipucu"><b>Anahtarlar:</b> API anahtarları ve şifreler yalnızca <code>.env</code> içine yazılır. Bu dosya <code>.gitignore</code> ile Git'in dışında tutulur; hook, ajanların onu Git'e eklemesini ve ağ komutlarıyla göndermesini de engeller.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">8</span><div class="komut-ic">
+        <h3>MCP sunucusunu Claude Code'a ekleyin</h3>
+        <p>Komutu proje klasöründeyken çalıştırın. <code>$PWD</code> o anki klasörün mutlak yoluna dönüşür; böylece yolu elle yazmanız gerekmez.</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>claude mcp add sanal-ofis -- node "$PWD\index.js"</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>claude mcp add sanal-ofis -- node "$PWD/index.js"</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="kod"><code>claude mcp list</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> listede <code>sanal-ofis</code> ve <code>index.js</code> dosyasının tam yolu görünür.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">9</span><div class="komut-ic">
+        <h3>Onay kapısını ve ajanları doğrulayın</h3>
+        <p>Claude Code'u proje klasöründe başlatın. <code>.claude/settings.json</code> içindeki hook (<code>hooks/onay-kapisi.js</code>) her kabuk komutundan önce çalışır ve onayı olmayan push, deploy, e-posta ve paylaşım komutlarını durdurur. <code>.claude/agents/</code> klasöründeki 31 ajan tanımı (loftun dokuzu ve kampüsün 22'si) kendiliğinden yüklenir.</p>
+        <div class="kod"><code>claude</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p>Claude Code açılınca şu üç komutu sırayla yazın:</p>
+        <div class="kod"><code>/mcp</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>/hooks</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>/agents</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> <code>/mcp</code> sunucunun 15 aracını, <code>/hooks</code> PreToolUse altında <code>onay-kapisi.js</code>'i, <code>/agents</code> 31 ajanı gösterir.</p>
+        <p>Onay vermek için imza anahtarınızı bir kez oluşturun. Bu komutu Claude Code'da değil, kendi terminalinizde çalıştırın; belirlediğiniz parola her onayda sorulur ve hiçbir dosyaya yazılmaz:</p>
+        <div class="kod"><code>node onay.js kur</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not ipucu"><b>İpucu:</b> Hook ya da sunucu görünmüyorsa Claude Code'dan çıkın (<code>/exit</code>) ve aynı klasörde yeniden başlatın.</p>
+      </div></div>
+
+      <div class="grup-bas"><span>BÖLÜM 3</span><h3>Çalıştırın ve doğrulayın</h3></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">10</span><div class="komut-ic">
+        <h3>3B varlıkları indirin <small>ilk kurulumda bir kez</small></h3>
+        <p>Mobilya, bitki, doku ve ortam haritaları Poly Haven'dan (CC0), karakter modelleri three.js örneklerinden <code>panel/varliklar/</code> klasörüne iner; toplam yaklaşık 92 MB. Bu klasör Git'e girmez. İnmiş dosyalar yeniden indirilmez; bağlantı koparsa komutu tekrar çalıştırın.</p>
+        <div class="kod"><code>npm run varliklar</code><button class="kopyala" type="button">Kopyala</button></div>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">11</span><div class="komut-ic">
+        <h3>Paneli başlatın</h3>
+        <p>Depo 31 ajanla gelir: loftta 9, kampüste 22. Bir kampüs ajanını silip geri getirmek isterseniz şu komut yalnızca eksikleri ekler (tekrar çalıştırılabilir, mevcut ajanlara dokunmaz, yazmadan önce <code>agents.json</code> dosyasını yedekler):</p>
+        <div class="kod"><code>npm run kampus</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p>Panel, MCP sunucusuyla aynı <code>data/</code> dosyalarını okur; bir ajan araç çağırdığında ofis anında güncellenir. Sunucu yalnızca <code>127.0.0.1</code> üzerinde dinler.</p>
+        <div class="kod"><code>npm run panel</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p>Panel çalışırken bu terminal açık kalmalı. <b>İkinci bir terminal</b> açıp adresi tarayıcıda açın:</p>
+        <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>Start-Process http://localhost:3333</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>open http://localhost:3333</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+        <p class="not"><b>Beklenen:</b> loft yüklenir; ajanlar odalarında görünür.</p>
+        <p class="not ipucu"><b>İpucu:</b> Paneli durdurmak için panel terminalinde <kbd>Ctrl</kbd>+<kbd>C</kbd><span data-os="mac"> (macOS'ta da <kbd>Control</kbd>, <kbd>⌘</kbd> değil)</span>. Kod güncellendiyse paneli yeniden başlatıp sayfayı <span data-os="win"><kbd>Ctrl</kbd>+<kbd>F5</kbd></span><span data-os="mac"><kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></span> ile yenileyin.</p>
+      </div></div>
+
+      <div class="komut"><span class="no" aria-hidden="true">12</span><div class="komut-ic">
+        <h3>Kurulumu test edin</h3>
+        <p>Testler geçici bir klasörde çalışır, gerçek <code>data/</code> kayıtlarınıza dokunmaz. Panel testleri tarayıcıyı başsız modda açar: <span data-os="win">Windows'ta Chrome ya da Edge (Edge hazır gelir)</span><span data-os="mac">macOS'ta Google Chrome gerekir</span>.</p>
+        <div class="os" data-os="mac"><p class="kod-etiket">Chrome yoksa</p><div class="kod"><code>brew install --cask google-chrome</code><button class="kopyala" type="button">Kopyala</button></div></div>
+        <div class="kod"><code>npm test</code><button class="kopyala" type="button">Kopyala</button></div>
+        <p class="not"><b>Beklenen:</b> son iki satır <code>63/63 test geçti.</code> ve <code>32/32 panel testi geçti.</code> olur.</p>
+      </div></div>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>Git ile çalışma</h3>
+      <p>Komutlar Windows ve macOS'ta aynıdır; proje klasöründe çalıştırılır.</p>
+      <h4>Güncellemeleri alın</h4>
+      <p>Yeni sürüm geldiğinde kodu çekin, değişen paketleri ve yeni 3B varlıkları kurun, sonra paneli yeniden başlatın.</p>
+      <div class="kod"><code>git pull</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>npm install</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>npm run varliklar</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>npm run panel</code><button class="kopyala" type="button">Kopyala</button></div>
+      <h4>Değişikliklerinizi kaydedin</h4>
+      <p>Neyin değiştiğine bakın, değişiklikleri sahneye alın ve açıklamalı bir kayıt (commit) oluşturun. <code>.env</code>, <code>node_modules/</code> ve <code>panel/varliklar/</code> Git'e girmez.</p>
+      <div class="kod"><code>git status</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git diff</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git add -A</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>git commit -m "Kısa ve açıklayıcı mesaj"</code><button class="kopyala" type="button">Kopyala</button></div>
+      <h4>Uzak depoya gönderin</h4>
+      <div class="kod"><code>git push</code><button class="kopyala" type="button">Kopyala</button></div>
+      <p>Bu komutu kendi terminalinizde çalıştırdığınızda doğrudan gider. Claude Code içindeki bir ajan çalıştırmak isterse onay kapısı devreye girer: ajan <code>onay_iste</code> ile tam komutu bildirir, siz ayrı bir terminalden komutu, hedefi ve commit'i görüp parolanızla onaylarsınız. Onay yalnızca o komut için, bir kez ve 30 dakika geçerlidir.</p>
+      <div class="kod"><code>node onay.js listele</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>node onay.js onayla O-0001</code><button class="kopyala" type="button">Kopyala</button></div>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>Windows ve macOS karşılıkları</h3>
+      <p>Belgelerde ya da ajan çıktılarında bir sistemin komutunu görürseniz diğerindeki karşılığı:</p>
+      <div class="tablo-kap">
+        <table class="karsilik">
+          <thead><tr><th scope="col">İş</th><th scope="col">Windows (PowerShell)</th><th scope="col">macOS (Terminal)</th></tr></thead>
+          <tbody>
+            <tr><td>Terminal</td><td><code>PowerShell ya da Terminal</code></td><td><code>Terminal (zsh)</code></td></tr>
+            <tr><td>Paket yöneticisi</td><td><code>winget install …</code></td><td><code>brew install …</code></td></tr>
+            <tr><td>Ev klasörü</td><td><code>$HOME</code></td><td><code>~</code></td></tr>
+            <tr><td>Yol ayırıcı</td><td><code>C:\Users\ad\Desktop</code></td><td><code>/Users/ad/Desktop</code></td></tr>
+            <tr><td>Bulunduğunuz klasör</td><td><code>$PWD ya da Get-Location</code></td><td><code>$PWD ya da pwd</code></td></tr>
+            <tr><td>Klasör içeriği</td><td><code>Get-ChildItem (ls)</code></td><td><code>ls -la</code></td></tr>
+            <tr><td>Dosya kopyalama</td><td><code>Copy-Item a b</code></td><td><code>cp a b</code></td></tr>
+            <tr><td>Dosya düzenleme</td><td><code>notepad .env</code></td><td><code>open -e .env</code></td></tr>
+            <tr><td>Tarayıcıda açma</td><td><code>Start-Process &lt;adres&gt;</code></td><td><code>open &lt;adres&gt;</code></td></tr>
+            <tr><td>Komut yolu</td><td><code>Get-Command node</code></td><td><code>which node</code></td></tr>
+            <tr><td>Komutu durdurma</td><td><code>Ctrl+C</code></td><td><code>Control+C</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>İlk görev</h3>
+      <p>Kurulum bittiyse Claude Code'a doğal dille yazmanız yeterli; Claude uygun MCP aracını çağırır ve değişiklik panelde anında görünür. Aşağıdaki çağrılar mesaiyi açar, Kontrol Merkezi'ne yeni bir çalışan ekler ve ona görev verir.</p>
+      <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Claude Code → MCP · sanal-ofis</span></div>
+<pre><span class="t-k">›</span> <span class="t-a">mesai_yonet</span> <span class="t-k">islem=</span><span class="t-s">"baslat"</span>
+<span class="t-k">›</span> <span class="t-a">ajan_ekle</span> <span class="t-k">id=</span><span class="t-s">"analist"</span> <span class="t-k">ad=</span><span class="t-s">"Selin Ak"</span> <span class="t-k">unvan=</span><span class="t-s">"Veri Analisti"</span> <span class="t-k">gorev=</span><span class="t-s">"Satış verisini analiz eder"</span> <span class="t-k">karakter=</span><span class="t-s">"kadin"</span> <span class="t-k">calisma_alani=</span><span class="t-s">"kontrol-merkezi"</span>
+<span class="t-k">›</span> <span class="t-a">ajan_gorevlendir</span> <span class="t-k">ajan=</span><span class="t-s">"analist"</span> <span class="t-k">baslik=</span><span class="t-s">"Aylık satış özeti"</span></pre></div>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>Sık kullanılan komutlar</h3>
+      <div class="tablo-kap">
+        <table>
+          <thead><tr><th scope="col">Komut</th><th scope="col">Ne yapar</th></tr></thead>
+          <tbody>
+            <tr><td><code>npm run panel</code></td><td>3B paneli başlatır</td></tr>
+            <tr><td><code>npm test</code></td><td>Uçtan uca ve panel testlerini geçici veriyle çalıştırır</td></tr>
+            <tr><td><code>npm run check</code></td><td>Sunucu dosyasında sözdizimi denetimi</td></tr>
+            <tr><td><code>npm run varliklar</code></td><td>Eksik 3B varlıkları indirir</td></tr>
+            <tr><td><code>npm run kampus</code></td><td>Eksik kampüs ajanlarını geri ekler (<code>--deneme</code> ile yalnızca gösterir)</td></tr>
+            <tr><td><code>node onay.js kur</code></td><td>İmza anahtarını oluşturur; parolanızı belirlersiniz (bir kez)</td></tr>
+            <tr><td><code>node onay.js listele</code></td><td>Bekleyen onayları ve son kararları gösterir</td></tr>
+            <tr><td><code>node onay.js onayla &lt;id&gt;</code></td><td>Komutu, hedefi ve commit'i gösterir; parolanızla imzalayıp onaylar (ajanlar çalıştıramaz)</td></tr>
+            <tr><td><code>node onay.js reddet &lt;id&gt; "gerekçe"</code></td><td>Bir dış işlemi reddeder</td></tr>
+            <tr><td><code>node video/tanitim.mjs</code></td><td>Tanıtım videosunu yeniden çeker; Chrome ya da Edge ve <code>ffmpeg</code> gerekir</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>Sorun giderme</h3>
+      <div class="sorunlar">
+        <details class="sorun">
+          <summary><span><code>git</code>, <code>node</code> ya da <code>claude</code> komutu bulunamadı</span></summary>
+          <div class="sorun-ic">
+            <p>Kurulumdan sonra açık kalan terminal yeni yolları görmez. Terminali kapatıp yeniden açın. Hâlâ bulunamıyorsa komutun nerede olduğunu kontrol edin:</p>
+            <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>Get-Command git, node, claude</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+            <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>which git node claude</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span><span data-os="win">PowerShell “betik çalıştırma devre dışı” diyor</span><span data-os="mac">Terminal “brew: command not found” diyor</span></span></summary>
+          <div class="sorun-ic">
+            <p data-os="win"><code>npm</code> ya da <code>claude</code> bir <code>.ps1</code> betiği olduğu için engellenmiş olabilir. Yalnızca kendi kullanıcınız için izin verin:</p>
+            <div class="os" data-os="win"><div class="kod"><code>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code><button class="kopyala" type="button">Kopyala</button></div></div>
+            <p data-os="mac">Apple Silicon Mac'lerde Homebrew <code>/opt/homebrew</code> altına kurulur ve yola eklenmesi gerekir:</p>
+            <div class="os" data-os="mac"><div class="kod"><code>echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' &gt;&gt; ~/.zprofile</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>eval "$(/opt/homebrew/bin/brew shellenv)"</code><button class="kopyala" type="button">Kopyala</button></div></div>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span><code>git clone</code> kimlik soruyor ya da reddediliyor</span></summary>
+          <div class="sorun-ic">
+            <p>Depo özelse GitHub şifre yerine erişim anahtarı (token) ya da SSH anahtarı ister. GitHub CLI ile tarayıcıdan giriş en kolay yoldur; ardından <code>git clone</code> komutunu tekrar çalıştırın:</p>
+            <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>winget install --id GitHub.cli -e</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>gh auth login</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+            <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>brew install gh</code><button class="kopyala" type="button">Kopyala</button></div>
+        <div class="kod"><code>gh auth login</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Claude Code'da <code>sanal-ofis</code> görünmüyor ya da bağlanamıyor</span></summary>
+          <div class="sorun-ic">
+            <p><code>claude mcp list</code> çıktısındaki yolun <code>index.js</code> dosyasını gösterdiğini kontrol edin. Yanlışsa sunucuyu kaldırıp proje klasöründe 8. adımı tekrarlayın, sonra Claude Code'u yeniden başlatın:</p>
+            <div class="kod"><code>claude mcp remove sanal-ofis</code><button class="kopyala" type="button">Kopyala</button></div>
+            <p><code>npm install</code> yapılmadıysa sunucu açılmaz.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Onaysız push engellenmiyor</span></summary>
+          <div class="sorun-ic">
+            <p>Claude Code'u proje klasöründe başlattığınızdan emin olun; hook yalnızca bu klasörün <code>.claude/settings.json</code> dosyasından okunur. <code>/hooks</code> listesinde <code>onay-kapisi.js</code> yoksa Claude Code'u yeniden başlatın. Hook <code>node</code> ile çalıştığı için Node'un yolda (PATH) olması gerekir. Kendi terminalinizde çalıştırdığınız komutlar hook'tan geçmez.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Panel açılıyor ama mobilya, bitki ya da karakterler eksik</span></summary>
+          <div class="sorun-ic">
+            <p>Varlık indirmesi yarım kalmış olabilir. <code>npm run varliklar</code> komutunu yeniden çalıştırın; yalnızca eksik dosyalar iner. Sonra sayfayı <span data-os="win"><kbd>Ctrl</kbd>+<kbd>F5</kbd></span><span data-os="mac"><kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></span> ile yenileyin.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Sayfa boş ya da siyah kalıyor</span></summary>
+          <div class="sorun-ic">
+            <p>Three.js CDN'den yüklenir; internet bağlantınızı kontrol edin. Tarayıcının WebGL desteği kapalıysa sahne çizilemez. Hatanın ayrıntısı tarayıcı konsolundadır: <span data-os="win"><kbd>F12</kbd></span><span data-os="mac"><kbd>⌘</kbd>+<kbd>Option</kbd>+<kbd>J</kbd></span>.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Port 3333 kullanımda (<code>EADDRINUSE</code>)</span></summary>
+          <div class="sorun-ic">
+            <p>Panel zaten başka bir terminalde açık olabilir; önce onu kapatın. Portu hangi sürecin tuttuğunu görmek için:</p>
+            <div class="os" data-os="win"><p class="kod-etiket">Windows · PowerShell</p>
+        <div class="kod"><code>Get-NetTCPConnection -LocalPort 3333 | Select-Object OwningProcess</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+            <div class="os" data-os="mac"><p class="kod-etiket">macOS · Terminal</p>
+        <div class="kod"><code>lsof -i :3333</code><button class="kopyala" type="button">Kopyala</button></div>
+        </div>
+            <p>Ya da <code>.env</code> dosyasına <code>PANEL_PORT=3334</code> yazıp paneli yeniden başlatın.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Kodu güncelledim ama panelde değişiklik yok</span></summary>
+          <div class="sorun-ic">
+            <p>Panel sunucusunu <kbd>Ctrl</kbd>+<kbd>C</kbd> ile durdurup <code>npm run panel</code> ile yeniden başlatın, ardından sayfayı <span data-os="win"><kbd>Ctrl</kbd>+<kbd>F5</kbd></span><span data-os="mac"><kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></span> ile yenileyin. MCP tarafındaki değişiklikler için Claude Code'u da yeniden başlatın.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span><code>npm test</code> tarayıcı bulamıyor</span></summary>
+          <div class="sorun-ic">
+            <p>Panel testleri tarayıcıyı standart kurulum yolunda arar: <span data-os="win">Windows'ta Chrome ya da Edge</span><span data-os="mac">macOS'ta <code>/Applications/Google Chrome.app</code></span>. Uçtan uca MCP testleri tarayıcı olmadan da çalışır.</p>
+          </div>
+        </details>
+        <details class="sorun">
+          <summary><span>Hava servisine hiç istek gitmesin</span></summary>
+          <div class="sorun-ic">
+            <p><code>.env</code> dosyasına <code>HAVA_CANLI=0</code> yazın. Panel canlı hava verisi olmadan açılır ve dışarıya istek atılmaz.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="kaynaklar-baslik" id="kaynaklar">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Varlıklar ve kaynaklar</p>
+      <h2 id="kaynaklar-baslik">Modeller nereden geliyor</h2>
+      <p>3B ofisteki hazır varlıkların hepsi açık kaynaklardan, <code>npm run varliklar</code> komutuyla indirilir ve <code>panel/varliklar/</code> klasörüne yazılır. Bu klasör Git deposuna girmez; her kurulum varlıkları kaynağından kendisi çeker.</p>
+    </div>
+
+    <div class="tablo-kap">
+      <table class="kaynak-tablo">
+        <thead><tr><th scope="col">Varlık</th><th scope="col">Kaynak</th><th scope="col">Lisans</th><th scope="col">Nerede kullanılıyor</th></tr></thead>
+        <tbody>
+          <tr class="grup"><td colspan="4">3B modeller ve dokular</td></tr>
+          <tr><td>33 mobilya, bitki ve obje modeli</td><td><a href="https://polyhaven.com/models" target="_blank" rel="noopener">Poly Haven</a> · glTF, 1K doku</td><td>CC0</td><td>Koltuk ve kanepeler, sehpalar, raflar, lambalar, saksı bitkileri, televizyon, oyun konsolu, laptop, bar tabureleri</td></tr>
+          <tr><td>10 PBR doku seti</td><td><a href="https://polyhaven.com/textures" target="_blank" rel="noopener">Poly Haven</a> · renk, normal, pürüzlülük</td><td>CC0</td><td>Parke ve laminat zemin, beton, sıva duvar, bukle halı, kadife döşeme, ceviz kaplama, mermer</td></tr>
+          <tr><td>2 ortam haritası (HDRI)</td><td>Poly Haven · <a href="https://polyhaven.com/a/modern_buildings_night" target="_blank" rel="noopener"><code>modern_buildings_night</code></a>, <a href="https://polyhaven.com/a/brown_photostudio_02" target="_blank" rel="noopener"><code>brown_photostudio_02</code></a></td><td>CC0</td><td>Cam ve metal yansımaları; iç mekânın sıcak ışığı</td></tr>
+          <tr class="grup"><td colspan="4">Karakterler</td></tr>
+          <tr><td>Kadın karakter · <code>Michelle.glb</code></td><td><a href="https://github.com/mrdoob/three.js/tree/r160/examples/models/gltf" target="_blank" rel="noopener">three.js örnek modelleri</a> (r160), Mixamo kökenli</td><td>Mixamo kullanım koşulları</td><td>Kadın çalışanlar; kıyafet, ten ve saç rengi ajan başına dokudan yeniden boyanır</td></tr>
+          <tr><td>Erkek karakter · <code>Erkek.glb</code></td><td><a href="https://github.com/mrdoob/three.js/tree/09f1c619c3d4589685f50ad19026b5fc72efd426/examples/models/gltf" target="_blank" rel="noopener">three.js deposu</a>, commit <code>09f1c61</code>, dosya <code>readyplayer.me.glb</code></td><td>Ready Player Me avatar koşulları</td><td>Erkek çalışanlar; şapka gizlenir, saç baş dokusuna çizilir, kıyafetler renklendirilir</td></tr>
+          <tr><td>Android karakter ve animasyonlar · <code>Xbot.glb</code></td><td>three.js örnek modelleri (r160), Mixamo kökenli</td><td>Mixamo kullanım koşulları</td><td>Android çalışanlar. Yürüme ve bekleme klipleri bu modelden alınıp yön eşlemeli aktarımla diğer karakterlere uygulanır</td></tr>
+          <tr class="grup"><td colspan="4">Kütüphane, yazı tipi, ses ve veri</td></tr>
+          <tr><td>Three.js 0.160</td><td><a href="https://www.jsdelivr.com/package/npm/three" target="_blank" rel="noopener">jsDelivr CDN</a> (her açılışta)</td><td>MIT</td><td>3B sahne, GLTF yükleyici, OrbitControls, RoomEnvironment</td></tr>
+          <tr><td>MCP SDK · Zod · dotenv</td><td>npm</td><td>MIT · MIT · BSD-2</td><td>MCP sunucusu, araç şemaları, <code>.env</code> okuma</td></tr>
+          <tr><td>Sora, Inter, JetBrains Mono</td><td><a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a></td><td>SIL OFL</td><td>Panel ve site yazı tipleri</td></tr>
+          <tr><td>Müzik · “Cherry on Top”, Michael Ramir C.</td><td><a href="https://mixkit.co/free-stock-music/" target="_blank" rel="noopener">Mixkit</a></td><td>Mixkit Stock Music Free License</td><td>Tanıtım videosu. Ses dosyası depoda tutulmaz; kaynağı <code>video/muzik-kaynak/LISANS.md</code>'de yazılıdır</td></tr>
+          <tr><td>Hava durumu</td><td><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (anahtar gerekmez)</td><td>CC BY 4.0 (veri)</td><td>Gerçek zamanlı gökyüzü; servise yalnızca enlem ve boylam gider</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="kaynak-alt">
+      <div class="kaynak-kart">
+        <h3>Kodla üretilenler</h3>
+        <p>Hazır model kullanılmayan her şey Three.js geometrisiyle kodda çizilir: ofis kedisi ve yatağı, çalışma masaları, monitörler ve canlı ekran içerikleri, merdiven ve cam korkuluklar, Kontrol Merkezi konsolları ve video duvarı, kış bahçesi serası, yemekhane pergolası, kampüs binası (cephe, köprü, yangın merdiveni, asansörler, WC, sunucu rafları, jeneratör), şehir silueti, gökyüzü ve holografik panolar.</p>
+      </div>
+      <div class="kaynak-kart">
+        <h3>Nasıl indiriliyor</h3>
+        <p>Betik (<code>scripts/varliklari-indir.mjs</code>) Poly Haven API'sinden (<code>api.polyhaven.com/files/&lt;ad&gt;</code>) her varlığın 1K sürümünü, karakterleri ise <code>raw.githubusercontent.com/mrdoob/three.js</code> üzerinden sabit bir sürümden çeker. İnmiş dosyalar atlanır; toplam yaklaşık 92 MB.</p>
+      </div>
+    </div>
+
+    <details class="sorun kaynak-liste">
+      <summary><span>Poly Haven varlıklarının tam listesi (33 model, 10 doku)</span></summary>
+      <div class="sorun-ic">
+        <p><b>Modeller:</b> <a href="https://polyhaven.com/a/modern_arm_chair_01" target="_blank" rel="noopener"><code>modern_arm_chair_01</code></a>, <a href="https://polyhaven.com/a/sofa_03" target="_blank" rel="noopener"><code>sofa_03</code></a>, <a href="https://polyhaven.com/a/mid_century_lounge_chair" target="_blank" rel="noopener"><code>mid_century_lounge_chair</code></a>, <a href="https://polyhaven.com/a/coffee_table_round_01" target="_blank" rel="noopener"><code>coffee_table_round_01</code></a>, <a href="https://polyhaven.com/a/side_table_01" target="_blank" rel="noopener"><code>side_table_01</code></a>, <a href="https://polyhaven.com/a/potted_plant_01" target="_blank" rel="noopener"><code>potted_plant_01</code></a>, <a href="https://polyhaven.com/a/potted_plant_02" target="_blank" rel="noopener"><code>potted_plant_02</code></a>, <a href="https://polyhaven.com/a/potted_plant_04" target="_blank" rel="noopener"><code>potted_plant_04</code></a>, <a href="https://polyhaven.com/a/steel_frame_shelves_03" target="_blank" rel="noopener"><code>steel_frame_shelves_03</code></a>, <a href="https://polyhaven.com/a/book_encyclopedia_set_01" target="_blank" rel="noopener"><code>book_encyclopedia_set_01</code></a>, <a href="https://polyhaven.com/a/desk_lamp_arm_01" target="_blank" rel="noopener"><code>desk_lamp_arm_01</code></a>, <a href="https://polyhaven.com/a/ceramic_vase_01" target="_blank" rel="noopener"><code>ceramic_vase_01</code></a>, <a href="https://polyhaven.com/a/CoffeeCart_01" target="_blank" rel="noopener"><code>CoffeeCart_01</code></a>, <a href="https://polyhaven.com/a/anthurium_botany_01" target="_blank" rel="noopener"><code>anthurium_botany_01</code></a>, <a href="https://polyhaven.com/a/Sofa_01" target="_blank" rel="noopener"><code>Sofa_01</code></a>, <a href="https://polyhaven.com/a/sofa_02" target="_blank" rel="noopener"><code>sofa_02</code></a>, <a href="https://polyhaven.com/a/ArmChair_01" target="_blank" rel="noopener"><code>ArmChair_01</code></a>, <a href="https://polyhaven.com/a/Ottoman_01" target="_blank" rel="noopener"><code>Ottoman_01</code></a>, <a href="https://polyhaven.com/a/modern_coffee_table_01" target="_blank" rel="noopener"><code>modern_coffee_table_01</code></a>, <a href="https://polyhaven.com/a/wooden_display_shelves_01" target="_blank" rel="noopener"><code>wooden_display_shelves_01</code></a>, <a href="https://polyhaven.com/a/modern_wooden_cabinet" target="_blank" rel="noopener"><code>modern_wooden_cabinet</code></a>, <a href="https://polyhaven.com/a/television_02" target="_blank" rel="noopener"><code>television_02</code></a>, <a href="https://polyhaven.com/a/gaming_console" target="_blank" rel="noopener"><code>gaming_console</code></a>, <a href="https://polyhaven.com/a/gamepad" target="_blank" rel="noopener"><code>gamepad</code></a>, <a href="https://polyhaven.com/a/classic_laptop" target="_blank" rel="noopener"><code>classic_laptop</code></a>, <a href="https://polyhaven.com/a/bar_chair_round_01" target="_blank" rel="noopener"><code>bar_chair_round_01</code></a>, <a href="https://polyhaven.com/a/throw_pillows_01" target="_blank" rel="noopener"><code>throw_pillows_01</code></a>, <a href="https://polyhaven.com/a/modern_ceiling_lamp_01" target="_blank" rel="noopener"><code>modern_ceiling_lamp_01</code></a>, <a href="https://polyhaven.com/a/ceramic_vase_02" target="_blank" rel="noopener"><code>ceramic_vase_02</code></a>, <a href="https://polyhaven.com/a/ceramic_vase_03" target="_blank" rel="noopener"><code>ceramic_vase_03</code></a>, <a href="https://polyhaven.com/a/calathea_orbifolia_01" target="_blank" rel="noopener"><code>calathea_orbifolia_01</code></a>, <a href="https://polyhaven.com/a/pachira_aquatica_01" target="_blank" rel="noopener"><code>pachira_aquatica_01</code></a>, <a href="https://polyhaven.com/a/wicker_basket_01" target="_blank" rel="noopener"><code>wicker_basket_01</code></a></p>
+        <p><b>Dokular:</b> <a href="https://polyhaven.com/a/laminate_floor_02" target="_blank" rel="noopener"><code>laminate_floor_02</code></a>, <a href="https://polyhaven.com/a/smooth_concrete_floor" target="_blank" rel="noopener"><code>smooth_concrete_floor</code></a>, <a href="https://polyhaven.com/a/grey_plaster_02" target="_blank" rel="noopener"><code>grey_plaster_02</code></a>, <a href="https://polyhaven.com/a/wool_boucle" target="_blank" rel="noopener"><code>wool_boucle</code></a>, <a href="https://polyhaven.com/a/curly_teddy_natural" target="_blank" rel="noopener"><code>curly_teddy_natural</code></a>, <a href="https://polyhaven.com/a/velour_velvet" target="_blank" rel="noopener"><code>velour_velvet</code></a>, <a href="https://polyhaven.com/a/rectangular_parquet" target="_blank" rel="noopener"><code>rectangular_parquet</code></a>, <a href="https://polyhaven.com/a/natural_walnut_veneer" target="_blank" rel="noopener"><code>natural_walnut_veneer</code></a>, <a href="https://polyhaven.com/a/plastered_wall" target="_blank" rel="noopener"><code>plastered_wall</code></a>, <a href="https://polyhaven.com/a/marble_01" target="_blank" rel="noopener"><code>marble_01</code></a></p>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="promptlar-baslik" id="promptlar">
+    <div class="bolum-bas">
+      <p class="ust-etiket">Nasıl yapıldı</p>
+      <h2 id="promptlar-baslik">Geliştirme promptları</h2>
+      <p>PINAR HQ, Claude Code'a yazılan promptlarla adım adım büyüdü. Aşağıda 13 ana geliştirme başlığı kronolojik sırayla, yazıldıkları hâliyle duruyor. Her kartın yanında talebin bugünkü projede uygulanıp uygulanmadığı yazıyor.</p>
+    </div>
+
+    <div class="ilke">
+      <div class="ilke-bas"><span class="pr-durum uygulandi">Tamamlandı</span><p class="ust-etiket">Temel ilke</p></div>
+      <h3>İlk ajan ve kontrol ajanı: biri üretir, biri denetler</h3>
+      <p>Tek ajan yetmez: üreten her ajanın yanında, çıktısını yayından önce okuyan bir kontrol olmalı.</p>
+      <p class="ilke-alt">Ofiste bu ilke ajan çiftleriyle işler: <b>kodcu</b> yazar, <b>test-uzmani</b> test eder, <b>incelemeci</b> inceler; <b>yayin-sorumlusu</b> sürümü hazırlar, <b>guvenlik</b> GEÇER ya da DURDUR kararı verir. Dışarı çıkan her işin son onayı Genel Yöneticidedir.</p>
+    </div>
+
+    <div class="prompt-liste">
+      <div class="prompt-arac">
+        <button type="button" class="tum-ac" id="promptTumunuAc">Tümünü aç</button>
+      </div>
+        <details class="prompt">
+          <summary><span class="pr-no">01</span><span class="pr-baslik">MCP sunucusu: ajanların merkezi</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli Node.js geliştiricisi ve MCP mimarı.</p>
+            <p class="pr-etiketli"><b>Görev:</b> Claude Code ile AI ajanları arasında bağlantı sağlayacak bir MCP sunucusu oluştur.</p>
+            <ul><li>Node.js, <code>@modelcontextprotocol/sdk</code> ve Zod kullan.</li><li><code>index.js</code> oluştur.</li><li>İlk araç <code>mesai_yonet</code> olsun.</li><li>Mesai başlangıç ve bitiş durumlarını yönet.</li><li>Ajan durumlarını <code>data/office_state.json</code> dosyasına kaydet.</li><li>Ortak ajan durum modülü oluştur.</li><li>Ajan çalışmaya başlayınca çalışıyor, işi bitince boşta durumuna geçsin.</li><li>API anahtarları yalnızca <code>.env</code> dosyasında bulunsun.</li><li>Her araç kısa ve Türkçe sonuç döndürsün.</li></ul>
+            <p class="pr-kabul"><b>Kabul:</b> <code>node --check index.js</code> hatasız çalışmalı ve sunucu Claude Code'a eklenmeli.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">02</span><span class="pr-baslik">İlk ajan organizasyonu</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> AI ajan sistemi mimarı.</p>
+            <p>PINAR HQ için üç temel ajan oluştur:</p>
+            <ol><li>Kodcu: Yazılım geliştirme, hata ayıklama, kod inceleme ve bakım.</li><li>Araştırmacı: Rakip analizi, teknoloji araştırması, pazar ve trend analizi.</li><li>Raporcu: Veri analizi, Excel tabloları, teknik dokümantasyon ve raporlama.</li></ol>
+            <p>Her ajanın görev alanı, yetkileri ve sorumlulukları farklı olsun. Ajanlar birbirlerinin işlerini gerektiğinde devralabilsin.</p>
+            <p>Ben Genel Yöneticiyim. Hiçbir ajan benim onayım olmadan GitHub'a push, deploy, e-posta veya dış paylaşım yapamasın.</p>
+            <p>Ajan tablosunu <code>CLAUDE.md</code> içerisinde güncelle.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">03</span><span class="pr-baslik">Three.js 3B ofis paneli</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli Three.js ve Front-end geliştirici.</p>
+            <p class="pr-etiketli"><b>Görev:</b> <code>localhost:3333</code> adresinde çalışan, tek HTML dosyalık, etkileşimli 3B AI ajan ofisi oluştur.</p>
+            <ul><li>Three.js ile izometrik, modern ve profesyonel bir 3B ofis tasarla.</li><li>Ajanlar ayrı odalarda, masalarında oturan 3B karakterler olarak görünsün.</li><li>Her masanın üzerinde ajanın unvanını gösteren etiket bulunsun.</li><li>Ajan durumları backend'den SSE ile canlı alınsın.</li><li>Çalışan ajanın masa etiketi belirgin şekilde parlasın; altında yaptığı iş yazsın.</li><li>Boşta, çalışıyor ve hata durumları farklı ışık renkleriyle belirtilsin.</li><li>Masaya tıklanınca sağ tarafta ajanın detay paneli açılsın; durumu, aktif görevi, son işleri ve kontrol düğmeleri gösterilsin.</li><li>Görev başlatma ve durdurma işlemleri gerçek backend API'sine bağlansın.</li><li>Kamera OrbitControls desteklesin; yakınlaştırma, döndürme ve mobil dokunmatik kullanım mümkün olsun.</li><li>Ofis üstünde toplam ajan, çalışan ajan, boşta ajan ve aktif görev sayaçları bulunsun.</li><li>Etiketler oda sınırlarının dışına taşmasın.</li><li>Masalar karşılıklı sıralarda, tam hizalı ve eşit aralıklı yerleştirilsin.</li><li>Responsive tasarım hem mobil hem masaüstünde düzgün çalışsın.</li><li>Dark mode, neon mavi-mor ışıklandırma ve premium SaaS dashboard estetiği kullan.</li><li>SSE bağlantısı kesilirse otomatik yeniden bağlanmayı dene.</li><li>Mevcut MCP sunucusunu incele; gerçek entegrasyon yap.</li></ul>
+            <p>Önce mevcut dosyaları incele ve değişiklik öncesinde tarihli yedek al.</p>
+            <p class="pr-kabul"><b>Kabul:</b> <code>localhost:3333</code> sorunsuz açılmalı, ajanlar canlı güncellenmeli, masa tıklamaları çalışmalı ve tüm testler başarılı olmalı.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">04</span><span class="pr-baslik">3B ofisin görsel kalitesini yükseltme</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli Three.js geliştiricisi ve 3B mimari tasarımcı.</p>
+            <p>Mevcut 3B ofis tasarımını baştan görsel olarak yeniden geliştir. Basit geometrik görünümü kabul etmiyorum.</p>
+            <ul><li>Gerçek mimariye sahip ofis katı oluştur.</li><li>Her ajana ayrı, cam bölmeli, duvarları ve kapıları olan oda tasarla.</li><li>Gerçekçi masalar, ergonomik koltuklar, çift monitörler, klavyeler ve mouse kullan.</li><li>Ajanları basit küre veya kapsül karakterler olarak bırakma; detaylı 3B insan modelleri kullan.</li><li>Kitaplıklar, bitkiler, raflar, lambalar ve dekoratif objeler ekle.</li><li>Gerçekçi PBR malzemeler, gölgeler ve yansımalar kullan.</li><li>Cam duvarlarda şeffaflık ve yansıma oluştur.</li><li>Çalışan ajanın monitörleri aktif olsun.</li><li>Holografik unvan panelleri kullan.</li><li>Büyük pencereler ve şehir manzarası oluştur.</li></ul>
+            <p>GLTF/GLB modelleri ve kaliteli 3B assetler kullan. Mevcut SSE bağlantısını, ajan durumlarını, tıklama mekanizmasını ve sağdaki yönetim panelini koru.</p>
+            <p>Sonuç premium bir 3B teknoloji şirketi merkezi gibi görünmeli.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">05</span><span class="pr-baslik">Header: PINAR HQ kontrol paneli</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli UI/UX ve Front-end geliştirici.</p>
+            <p>Mevcut PINAR HQ uygulamasının Header bölümünü yeniden tasarla.</p>
+            <ul><li>Sol tarafta PINAR HQ logosu ve “İyi günler, Pınar.” karşılama mesajı bulunsun.</li><li>Ortada Toplam Ajan, Çalışan Ajan, Boşta Ajan ve Aktif Görev sayaçları yer alsın.</li><li>Sağ tarafta canlı MCP/SSE bağlantı göstergesi bulunsun.</li><li>Profil alanında Pınar Topuz, Genel Yönetici ve GitHub CodeByPinar bilgileri gösterilsin.</li><li>Profil alanına tıklanınca animasyonlu açılır menü açılsın.</li><li>Menüde Profilim, Yönetici Odası, Ajanlar, Görevler, Onaylar, Ayarlar ve Mesaiyi Başlat/Bitir seçenekleri bulunsun.</li><li>Mesai durumuna göre buton otomatik değişsin.</li><li>Sayaçlar gerçek backend verilerinden güncellensin.</li><li>Koyu lacivert, cam efektli, ince kenarlıklı, mor-mavi vurgulu tasarım kullan.</li><li>Header masaüstünde tek satır, mobilde responsive olsun.</li></ul>
+            <p>Sadece Header bileşenini düzenle. Three.js sahnesine, ajanlara, MCP bağlantısına ve diğer panellere dokunma.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">06</span><span class="pr-baslik">Genel Yönetici odası</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli Three.js geliştiricisi ve UI/UX tasarımcısı.</p>
+            <p>Mevcut sanal ofisin marka adını PINAR HQ olarak değiştir. Genel Yönetici: Pınar Topuz. GitHub: CodeByPinar.</p>
+            <ul><li>Header'da “İyi günler, Pınar.” mesajı bulunsun.</li><li>Profil alanında Pınar Topuz ve Genel Yönetici bilgileri gösterilsin.</li><li>Profil menüsünde Profilim, Yönetici Odası, Ajanlar, Görevler, Sistem Ayarları ve Mesaiyi Bitir seçenekleri olsun.</li><li>Ofise diğer ajan odalarından daha büyük, lüks bir Genel Yönetici odası ekle.</li><li>Büyük yönetici masası, ergonomik koltuk, çoklu monitörler, kitaplık ve dinlenme alanı oluştur.</li><li>Geniş pencereler, bitkiler ve özel aydınlatmalar kullan.</li><li>Duvara PINAR TOPUZ | GENERAL MANAGER tabelası yerleştir.</li><li>GitHub CodeByPinar kimliğini temsil eden dekorasyon ekle.</li><li>Yönetici odasında dolaşan, uyuyan ve masaya çıkabilen animasyonlu bir kedi bulunsun.</li><li>Mevcut kamera, SSE, ajan ve görev yönetim sistemlerini koru.</li></ul>
+            <p>Mevcut projeyi sıfırdan oluşturma; çalışan özellikleri bozma.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">07</span><span class="pr-baslik">İki katlı loft mimarisi</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p>PINAR HQ mimarisini iki katlı, modern ve lüks bir loft daire konseptine genişlet.</p>
+            <h4>Alt kat</h4>
+            <ul><li>Büyük Genel Yönetici odası; yönetici masası ve dinlenme alanı.</li><li>Animasyonlu kedi.</li><li>Toplantı alanı.</li><li>Mutfak ve kahve köşesi.</li><li>Ortak yaşam alanı.</li></ul>
+            <h4>Üst kat</h4>
+            <ul><li>Kodcu, Araştırmacı ve Raporcu odaları.</li><li>Yeni ajanlar için genişletilebilir çalışma odaları.</li></ul>
+            <h4>Mimari</h4>
+            <ul><li>Yüksek tavan ve açık galeri boşluğu.</li><li>Cam korkuluklu balkon ve metal merdiven.</li><li>Panoramik pencereler.</li><li>Ahşap, beton, metal ve cam malzemeler.</li></ul>
+            <p>Yeni ajan eklendiğinde otomatik yeni oda oluşturulsun. Kat kapasitesi dolduğunda genişletilebilir mimari kullan.</p>
+            <p>Mevcut MCP, SSE, ajan ve görev sistemini koru. Sıfırdan proje oluşturma.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">08</span><span class="pr-baslik">Toplantı, gaming ve mola odaları</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p>Mevcut PINAR HQ tasarımına üç yeni ortak alan ekle.</p>
+            <h4>Toplantı odası</h4>
+            <ul><li>Büyük toplantı masası ve ergonomik koltuklar.</li><li>Büyük duvar ekranı ve video konferans ekipmanları.</li><li>Cam duvarlar ve PINAR HQ logosu.</li></ul>
+            <h4>Gaming odası</h4>
+            <ul><li>RGB aydınlatmalı gaming ortamı.</li><li>Gaming bilgisayarları, çift monitörler, oyuncu koltukları ve mekanik klavyeler.</li><li>Konsol oyun alanı, büyük TV ve neon dekorasyonlar.</li></ul>
+            <h4>Mola odası</h4>
+            <ul><li>Büyük kanepe, dinlenme koltukları ve sehpa.</li><li>Kahve makinesi ve mini mutfak.</li><li>Kitaplık, bitkiler ve sıcak, loş aydınlatma.</li><li>Kedinin dinlenebileceği özel köşe.</li></ul>
+            <p>Bu odalar mevcut mimariye doğal biçimde eklensin. Yeni ajanlar eklendiğinde ortak alanlara dokunulmasın.</p>
+            <p>Mevcut ajanları, yönetici odasını ve bütün çalışan özellikleri koru.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">09</span><span class="pr-baslik">Karakter animasyonları ve mesai sistemi</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p>Mevcut PINAR HQ sistemine gerçekçi karakter yaşamı ve mesai simülasyonu ekle.</p>
+            <ul><li>Tüm karakterlerde yürüme, oturma, ayağa kalkma, çalışma, klavye kullanma ve bekleme animasyonları olsun.</li><li>Karakterler odalar arasında yürüyerek hareket etsin; ışınlanmasın.</li><li>Mesai saatleri her gün 10:00–18:00 olsun; mesai saatini Europe/Istanbul üzerinden yönet.</li><li>Mesai başlangıcında ajanlar çalışma odalarına geçsin.</li><li>Ajanlar istedikleri zaman mola verebilsin; mola odasında kahve içme, su içme, yemek yeme ve dinlenme animasyonları gerçekleştirsin.</li><li>Mola bitince kendi çalışma odalarına geri dönsünler.</li><li>Mesai bitiminde çalışma animasyonları sona ersin.</li><li>Gaming, toplantı ve mola odaları karakterlerin doğal hareketleriyle kullanılsın.</li><li>Karakterlerin hareketleri çakışmasın.</li><li>Görsel animasyonları gerçek ajan durumlarıyla senkronize et.</li></ul>
+            <p>Mevcut MCP, SSE ve görev sistemini bozma.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">10</span><span class="pr-baslik">Bilgisayar ekranları ve ajanlar arası iletişim</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p>Mevcut PINAR HQ sistemine gerçek zamanlı bilgisayar ve ajanlar arası iletişim simülasyonu ekle.</p>
+            <ul><li>Tüm bilgisayar monitörleri aktif ve hareketli olsun.</li><li>Kodcu ekranında kod editörü, terminal ve test sonuçları; Araştırmacı ekranında web sayfaları, araştırma sonuçları ve tablolar; Raporcu ekranında Excel tabloları, grafikler ve raporlar görünsün.</li><li>Ekran içerikleri ajanların gerçek görevleriyle senkronize olsun.</li><li>Karakterler birbirlerini ziyaret edebilsin, yan yana konuşabilsin ve toplantı yapabilsin.</li><li>Konuşurken baş, yüz ve el hareketleri kullanılsın.</li><li>Ajanlar arasında telefon araması sistemi oluştur; aramada karakter telefonu alsın ve konuşma animasyonu gerçekleştirsin.</li><li>Gelen aramalarda telefon ve monitör bildirimleri görünsün.</li><li>Ajanlar arasında mesajlaşma sistemi oluştur; mesaj geldiğinde alıcının bilgisayarında veya telefonunda bildirim belirsin.</li><li>Mesajlaşma ve arama geçmişini kaydet; toplantı davetleri ve görüşme bildirimleri oluştur.</li><li>İletişim kayıtları gerçek sistem olaylarından beslensin; sahte kayıt oluşturma.</li></ul>
+            <p>Mevcut MCP, SSE ve görev yönetimini koru.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">11</span><span class="pr-baslik">Yönetici odasının referans görsele göre yeniden tasarımı</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="pr-etiketli"><b>Rol:</b> Kıdemli Three.js geliştiricisi ve profesyonel 3B iç mimar.</p>
+            <p>Yüklediğim referans görseli esas alarak PINAR HQ'nun yönetici odasını yeniden tasarla.</p>
+            <ul><li>Sıcak, modern, lüks ve yaşanabilir bir ofis oluştur; krem, bej, doğal ahşap ve pastel mor tonları kullan.</li><li>Büyük ahşap yönetici masası ve ergonomik yönetici koltuğu.</li><li>İki şık misafir koltuğu ve yuvarlak sehpa; sehpa üzerinde çiçekler, kitaplar ve dekoratif objeler.</li><li>Büyük, yumuşak dokulu, krem-bej, ince desenli halılar; halılar zemine doğal otursun.</li><li>Kitaplıklar, raflar, sarkıcı bitkiler ve sıcak LED aydınlatmalar.</li><li>Duvara PINAR TOPUZ – GENERAL MANAGER ve GitHub CodeByPinar yaz.</li><li>Kedi için özel yatak oluştur; mevcut kedi modelini koruyarak iyileştir.</li><li>Kumaş, ahşap, deri, cam ve metal malzemeleri detaylandır.</li><li>Gerçekçi gölgeler, yansımalar ve ambient occlusion kullan.</li></ul>
+            <p>Sadece yönetici odasını değil, diğer ofis alanlarının görsel kalitesini de yükselt.</p>
+            <p>Mevcut iki katlı loft, ajanlar, MCP, SSE ve görev sistemini koru.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">12</span><span class="pr-baslik">Üç katlı kurumsal teknoloji şirketi binası</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p class="not"><b>Durum:</b> Ayrıntılı ikinci sürümüyle uygulandı. Loftun yanındaki ikiz kulenin tepesine üç katlı kampüs binası kuruldu; loftun lobisinden cam köprüyle girilir. Her katta çekirdek (yangın merdiveni, asansörler, WC, IDF, elektrik panosu) ve departman odaları var; 22 yeni ajan departmanlarındaki masalarda çalışıyor. Mevcut dokuz ajana dokunulmadı. "Deniz" adı mevcut Deniz Kaya ile çakıştığı için bulut ajanının adı Bulut oldu.</p>
+            <p>PINAR HQ mevcut sistemine üç katlı kurumsal teknoloji şirketi binası ve yeni ajan organizasyonu ekle.</p>
+            <h4>Mevcut sistemi koru</h4>
+            <ul><li>Mevcut loft tasarımını ve ajanları silme, yeniden adlandırma ya da görevlerini değiştirme.</li><li>MCP, SSE, API, görev yönetimi, header ve yönetici panelini koru; yeni bina mevcut yapıya entegre edilsin.</li></ul>
+            <h4>1. kat: yönetim ve sosyal alanlar</h4>
+            <ul><li>Ana giriş, resepsiyon ve bekleme salonu.</li><li>CEO / Genel Müdür odası, yönetici ofisleri ve yönetim kurulu odası.</li><li>15–25 kişilik konferans salonu.</li><li>İnsan kaynakları, finans ve muhasebe, hukuk ve sözleşme odası.</li><li>Mutfak, kafeterya ve sosyal dinlenme alanı; WC ve engelli WC.</li></ul>
+            <h4>2. kat: yazılım ve teknik departmanlar</h4>
+            <ul><li>Backend, Frontend, Full Stack ve Mobile Development.</li><li>UI/UX Design Studio ve QA &amp; Test Laboratory.</li><li>DevOps &amp; Cloud, Cyber Security, Network &amp; System Administration, IT Support.</li><li>Project Management; küçük toplantı odaları, sessiz çalışma odaları ve telefon kabinleri.</li></ul>
+            <h4>3. kat: sunucu, Ar-Ge ve laboratuvarlar</h4>
+            <ul><li>Main Server Room, Network Room ve Security SOC.</li><li>Penetration Testing, Virtualization, Network ve Hardware Lab.</li><li>R&amp;D Department, AI Laboratory ve Data Analytics Room.</li><li>Backup Room, UPS &amp; Electrical Room, Technical Storage, Training &amp; Seminar Room.</li></ul>
+            <h4>Her katta</h4>
+            <ul><li>Kadın, erkek ve engelli WC; yangın merdiveni ve asansör.</li><li>Temizlik ve malzeme odası, elektrik dağıtım panosu, kat network kabineti, klima ve mekanik tesisat alanı.</li><li>Acil çıkış yönlendirmeleri, güvenlik kameraları ve kartlı geçiş sistemi.</li></ul>
+            <h4>Teknik altyapı</h4>
+            <ul><li>İki farklı ISS ve yedekli internet; Cat6A ve fiber optik omurga; kurumsal Wi-Fi 6/7.</li><li>Firewall, VLAN ve NAC; sanallaştırma altyapısı.</li><li>UPS ve jeneratör; sunucu odasına özel soğutma; yangın algılama ve uygun söndürme.</li><li>Kartlı geçiş ve yetkilendirme; yerel ve harici yedekleme.</li></ul>
+            <h4>Yeni ajanlar</h4>
+            <p>Mevcut ajanları kesinlikle değiştirme. Yeni ajanları uzmanlıklarına göre oluştur:</p>
+            <ul><li>Atlas (PHP ve API), Mert (.NET ve C#), Nova (Go ve Node.js), Mira (React ve Next.js), Ece (TypeScript ve UI), Arda (Full Stack).</li><li>Lina (Android ve iOS), Vera (UI/UX), Bora (QA ve otomasyon), Kerem (DevOps), Deniz (Cloud ve Kubernetes).</li><li>Shadow (güvenlik analizi), Kaan (Cisco ve ağ yönetimi), Emir (IT destek), Selin (proje yönetimi), Raven (SOC), Ghost (penetrasyon testleri).</li><li>Onur (Proxmox ve sanallaştırma), Ada (Ar-Ge), Orion (AI ve makine öğrenmesi), Defne (veri analizi), Eren (donanım testleri).</li></ul>
+            <p>Ajan isimleri mevcut kayıtlarla çakışırsa yalnızca yeni ajanın adını değiştir. Her ajanın benzersiz ID'si, farklı adı, ayrı uzmanlığı ve görev tanımı, fiziksel çalışma odası, kendi bilgisayarı ve çalışma alanı olsun. Ajanları uzmanlıklarına göre doğru departmanlara dağıt. Aynı karakter modelini kopyalayıp bütün ajanlara verme; farklı karakterler, kıyafetler ve animasyonlar kullan. Ajanlar birbirleriyle iletişim kurabilsin, toplantılara katılabilsin ve ortak görevlerde çalışabilsin.</p>
+            <h4>Kat navigasyonu</h4>
+            <ul><li>1. Kat, 2. Kat, 3. Kat, Departmanlar, Ajan odaları, Laboratuvarlar.</li><li>Departman seçilince kamera ilgili odaya yaklaşsın; ajan seçilince fiziksel konumu ve yönetim paneli açılsın.</li></ul>
+            <h4>Görsel kalite</h4>
+            <p>Gerçekçi mimari, GLTF/GLB modeller, PBR materyaller, mobilyalar, halılar, sunucu rafları, network ekipmanları, cam bölmeler, bitkiler ve profesyonel ışıklandırma kullan.</p>
+            <h4>Güvenlik ve geliştirme</h4>
+            <p>Kritik işlemler için onay iste. API anahtarları yalnızca <code>.env</code> dosyasında bulunsun. Dosyalar değiştirilmeden önce yedek alınsın. Onaysız push veya deploy yapılmasın. Önce mevcut projeyi, ajan listesini ve veri yapısını incele; binayı ve yeni ajan organizasyonunu aşamalı olarak ekle; mevcut kayıtları değiştirme; tüm özellikleri test et.</p>
+          </div>
+        </details>
+        <details class="prompt">
+          <summary><span class="pr-no">13</span><span class="pr-baslik">Sonradan eklenen davranış ve tasarım kuralları</span><span class="pr-durum uygulandi">Uygulandı</span></summary>
+          <div class="prompt-ic">
+            <p>Yukarıdaki promptları tamamlayan maddeler:</p>
+            <ul><li>Karakterler yalnızca masada sabit durmayacak; yürüyecek, konuşacak, mola verecek.</li><li>Mesai 10:00–18:00, Türkiye saatine göre işleyecek.</li><li>Ajanlar istedikleri zaman yemek ve içecek molası verebilecek.</li><li>Bilgisayar ekranları gerçek görev türüne göre hareketli olacak.</li><li>Telefon aramaları ve mesajlaşma olacak; karakterler birbirlerini ziyaret edebilecek.</li><li>Toplantı, gaming ve mola odaları aktif kullanılacak.</li><li>Kedi yönetici odasında dolaşacak, uyuyacak ve etkileşime girecek.</li><li>Halılar referans görselindeki gibi büyük, yumuşak, dokulu ve gerçekçi olacak.</li><li>Mevcut ajanlar korunacak; yeni ajanlar farklı isim ve uzmanlıklarla eklenecek.</li></ul>
+          </div>
+        </details>
+    </div>
+
+    <div class="alt-bolum">
+      <h3>Arşivden sonra eklenenler</h3>
+      <p>Bu arşivdeki başlıklardan sonra yazılan istekler ofise şunları kattı:</p>
+      <ul class="sonra">
+        <li>Mola ve gaming odalarının sıcak loft tarzında yenilenmesi; alt katta kapalı Kontrol Merkezi ve üç operasyon ajanı.</li>
+        <li>Her çalışana kendi adı ve resmî unvanı, sade etiketler; role göre döşenmiş odalar.</li>
+        <li>Erkek adlı çalışanlara erkek karakter modeli; her karaktere farklı kıyafet, ten, saç ve aksesuar.</li>
+        <li>Performans iyileştirmesi (tüm ofis görünümünde kare hızı 19'dan 52'ye çıktı) ve kapılarda takılan karakterlerin düzeltilmesi.</li>
+        <li>Çatı katı: cam seralı kış bahçesi ve pergolalı yemekhane; site, 3B demo ve tanıtım videosunun güncellenmesi.</li>
+        <li>Windows ve macOS için adım adım kurulum, Git ile çalışma ve GitHub deposuna hazırlık.</li>
+        <li>Üç katlı kurumsal kampüs: 40'tan fazla oda, her katta çekirdek ve teknik altyapı, canlı veriyle çalışan SOC duvarı, 22 yeni uzman ajan; Genel, Loft ve Kampüs görünümleri.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>PINAR HQ</b> · Node.js, Model Context Protocol SDK, Zod ve Three.js ile yapıldı.</p>
+    <p>Mobilya, bitki, doku ve ortam haritaları Poly Haven (CC0). Ajan karakterleri three.js örnek modelleri (Mixamo ve Ready Player Me). Kedi, masalar, sera, pergola, kampüs binası, merdiven, şehir ve holografik öğeler kodla üretildi.</p>
+    <p>Videodaki müzik: “Cherry on Top”, Michael Ramir C. (Mixkit Stock Music Free License).</p>
+  </footer>
+</div>
+
+<div class="buyuk" id="buyuk" hidden role="dialog" aria-modal="true" aria-label="Büyütülmüş görsel">
+  <button class="buyuk-kapat" type="button" id="buyukKapat">Kapat ✕</button>
+  <img id="buyukGorsel" alt="">
+</div>
+
+<script>
+  // Adım görselleri: tıklayınca tam ekran
+  const buyuk = document.getElementById('buyuk'), buyukGorsel = document.getElementById('buyukGorsel');
+  let sonOdak = null;
+  for (const img of document.querySelectorAll('.adim-gorsel img')) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Görseli büyüt: ' + img.alt);
+    img.replaceWith(b);
+    b.append(img);
+    b.addEventListener('click', () => {
+      sonOdak = b;
+      buyukGorsel.src = img.src;
+      buyukGorsel.alt = img.alt;
+      buyuk.hidden = false;
+      document.getElementById('buyukKapat').focus();
+    });
+  }
+  const kapat = () => { buyuk.hidden = true; sonOdak?.focus(); };
+  buyuk.addEventListener('click', kapat);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !buyuk.hidden) kapat(); });
+
+  for (const b of document.querySelectorAll('.kopyala')) {
+    b.addEventListener('click', async () => {
+      const kod = b.parentElement.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(kod.textContent);
+        b.textContent = 'Kopyalandı';
+      } catch {
+        const s = getSelection(), r = document.createRange();
+        r.selectNodeContents(kod); s.removeAllRanges(); s.addRange(r);
+        b.textContent = 'Seçildi';
+      }
+      setTimeout(() => { b.textContent = 'Kopyala'; }, 1800);
+    });
+  }
+  // Kurulum: Windows / macOS seçici
+  const kurulum = document.getElementById('kurulum');
+  const osSec = (os) => {
+    kurulum.dataset.secili = os;
+    for (const b of document.querySelectorAll('[data-os-sec]')) b.setAttribute('aria-pressed', String(b.dataset.osSec === os));
+  };
+  for (const b of document.querySelectorAll('[data-os-sec]')) b.addEventListener('click', () => osSec(b.dataset.osSec));
+  osSec(/Mac|iPhone|iPad/i.test(navigator.userAgent) ? 'mac' : 'win');
+  // Prompt arşivi: tümünü aç / kapat
+  const tumBtn = document.getElementById('promptTumunuAc');
+  tumBtn.addEventListener('click', () => {
+    const hepsi = [...document.querySelectorAll('.prompt')];
+    const ac = hepsi.some((d) => !d.open);
+    for (const d of hepsi) d.open = ac;
+    tumBtn.textContent = ac ? 'Tümünü kapat' : 'Tümünü aç';
+  });
+</script>
+
+</html>

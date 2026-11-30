@@ -6,7 +6,7 @@ Kişisel AI ajan ofisinin merkezi: mesai, ajan ve görev kayıtlarını tutar, d
 
 <video src="site/medya/pinar-hq-tanitim.mp4" poster="site/medya/poster.jpg" controls width="100%"></video>
 
-**Bağlantılar:** [3B ofisi tarayıcıda gezin (canlı demo)](https://claude.ai/artifact/1oJvUL9KMdVj68fdBn3J9B) · [Proje sitesi](https://claude.ai/artifact/PMzvT7CvAJ9BCoufV3FrXA) · [Tanıtım videosu (103 sn)](site/medya/pinar-hq-tanitim.mp4)
+**Bağlantılar:** [3B ofisi tarayıcıda gezin (canlı demo)](https://claude.ai/artifact/1oJvUL9KMdVj68fdBn3J9B) · [Proje sitesi](https://codebypinar.github.io/agent-hq-3d/) · [Tanıtım videosu (103 sn)](site/medya/pinar-hq-tanitim.mp4)
 
 ## Ekran görüntüleri
 
