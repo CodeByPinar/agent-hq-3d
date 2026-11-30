@@ -320,7 +320,7 @@ function paketBetikleri(baglam, adlar) {
 // Argüman korunan bir yolu (ya da üst klasörünü, glob desenini) kapsıyor mu? Değişkenli argümanda ad aranır.
 function korunanArg(x, baglam, ata = true) {
   const t = String(x || '');
-  if (!t || /^-/.test(t) || /^\/[a-z?]$/i.test(t)) return false;
+  if (!t || /^-/.test(t) || /^\/[a-z?]$/i.test(t) || /^(\[\[?|\]\]?)$/.test(t)) return false;
   if (/[$%]|^@\(/.test(t.replace(/^(\$HOME|\$\{HOME\}|\$env:USERPROFILE|\$env:HOME|%USERPROFILE%)/i, ''))) return korunanAdVar(t);
   const yol = t.replace(/^-[A-Za-z]+[:=]/, '').replace(/^[a-z]+=/i, '');
   return korunanKapsar(yol, baglam.dizin || KOK, { ata });
@@ -529,6 +529,28 @@ function bolumSiniflandir(sozcukler, baglam) {
 }
 
 // ---------- Komut ----------
+const HEREDOC_YURUTEN = /^(sh|bash|zsh|dash|ksh|fish|pwsh|powershell|cmd|node|deno|bun|python3?|py|ruby|perl|php|eval|xargs|source|\.)$/;
+function heredocAyikla(k, baglam, icKomut) {
+  const satirlar = k.split('\n');
+  const cikti = [];
+  for (let i = 0; i < satirlar.length; i++) {
+    const satir = satirlar[i];
+    const m = satir.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
+    const ps = satir.match(/@(['"])\s*$/);
+    if (!m && !ps) { cikti.push(satir); continue; }
+    const bitis = m ? new RegExp(`^\\s*${m[2]}\\s*$`) : new RegExp(`^${ps[1]}@`);
+    let j = i + 1;
+    while (j < satirlar.length && !bitis.test(satirlar[j])) j++;
+    const govde = satirlar.slice(i + 1, j).join('\n');
+    const once = satir.slice(0, m ? m.index : ps.index);
+    const prog = path.basename((once.trim().split(/\s+/).filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x))[0] || '').replace(/\\/g, '/')).toLowerCase().replace(/\.exe$/, '');
+    if (HEREDOC_YURUTEN.test(prog) || /\|\s*(sh|bash|pwsh|powershell|iex|invoke-expression|python3?|node)\b/i.test(satir + (satirlar[j] || ''))) icKomut(govde);
+    cikti.push(satir.replace(m ? m[0] : ps[0], ' ') + (j < satirlar.length ? ' ' + satirlar[j].replace(bitis, '') : ''));
+    i = j;
+  }
+  return cikti.join('\n');
+}
+
 function siniflandirIc(komut, baglam = {}) {
   const ps = !!baglam.ps;
   const k = String(komut ?? '');
@@ -541,7 +563,7 @@ function siniflandirIc(komut, baglam = {}) {
     sonuc = birlestir(sonuc, siniflandirIc(ic, baglam));
     bolumSayisi++;
   }
-  const bolumler = ayir(k, ps);
+  const bolumler = ayir(heredocAyikla(k, baglam, (ic) => { sonuc = birlestir(sonuc, siniflandirIc(ic, baglam)); bolumSayisi++; }), ps);
   for (const s of bolumler) {
     sonuc = birlestir(sonuc, bolumSiniflandir(s, baglam));
     if (sonuc.karar === 'yasak') { baglam.derinlik--; return sonuc; }

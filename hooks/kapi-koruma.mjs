@@ -90,7 +90,12 @@ export function korunanKapsar(ham, dizin = KOK, { ata = true } = {}) {
     if (P.includes('**')) return true;
     let bilesenRe;
     try {
-      bilesenRe = P.map((b) => new RegExp(`^${b.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
+      // Kapanmamış ya da geçersiz [ ] düz karakter sayılır
+      const kacir = (x) => x.replace(/[.+^${}()|\\[\]]/g, '\\$&');
+      bilesenRe = P.map((b) => {
+        try { return new RegExp(`^${b.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`); }
+        catch { return new RegExp(`^${kacir(b).replace(/\\\*/g, '.*').replace(/\*/g, '.*').replace(/\?/g, '.')}$`); }
+      });
     } catch { return true; }
     return hedefler.some(([k, d]) => {
       const K = k.split('/');
