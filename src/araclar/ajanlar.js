@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { oku } from '../depo.js';
-import { DURUMLAR, CALISMA_ALANLARI, KARAKTER_TURLERI, ajanGetir, ajanEkle, ajanSil, isiBitir, durumAyarla } from '../ajan-durum.js';
+import { DURUMLAR, CALISMA_ALANLARI, KARAKTER_TURLERI, DEPARTMAN_IDLERI, EKIP_ROLLERI, departmanAdi, ajanGetir, ajanEkle, ajanSil, isiBitir, durumAyarla } from '../ajan-durum.js';
 import { gorevAta, ONCELIKLER } from '../gorevler.js';
 import { OfisHatasi, guvenli } from '../yardimci.js';
 
@@ -21,7 +21,7 @@ export function kaydet(server) {
       const secilen = durum ? ajanlar.filter((a) => a.durum === durum) : ajanlar;
       if (!secilen.length) return durum ? `"${durum}" durumunda ajan yok.` : 'Kayıtlı ajan yok.';
       const satirlar = secilen.map(
-        (a) => `- ${a.id} [${a.durum}]${a.calisma_alani === 'kontrol-merkezi' ? ' {kontrol merkezi}' : ''}${a.aktif_gorev ? ` (görev: ${a.aktif_gorev})` : ''} — ${a.gorev} · ${a.ad}${a.unvan ? ` (${a.unvan})` : ''}`,
+        (a) => `- ${a.id} [${a.durum}]${a.calisma_alani === 'kontrol-merkezi' ? ' {kontrol merkezi}' : a.calisma_alani === 'kampus' ? ` {kampüs: ${departmanAdi(a.departman)}${a.ekip_rolu === 'lider' ? ', ekip lideri' : ''}}` : ''}${a.aktif_gorev ? ` (görev: ${a.aktif_gorev})` : ''} — ${a.gorev} · ${a.ad}${a.unvan ? ` (${a.unvan})` : ''}`,
       );
       return `${secilen.length} ajan:\n${satirlar.join('\n')}`;
     }),
@@ -91,13 +91,15 @@ export function kaydet(server) {
         calisma_alani: z
           .enum(CALISMA_ALANLARI)
           .default('oda')
-          .describe("Masanın yeri: 'oda' (kendi odası) ya da 'kontrol-merkezi' (alt kattaki operasyon konsolu)"),
+          .describe("Masanın yeri: 'oda' (loftta kendi odası), 'kontrol-merkezi' (alt kattaki operasyon konsolu) ya da 'kampus' (kampüs binasında departmanının odası)"),
         karakter: z.enum(KARAKTER_TURLERI).optional().describe("Paneldeki 3B karakter: 'kadin', 'erkek' ya da 'android'"),
+        departman: z.enum(DEPARTMAN_IDLERI).optional().describe('Kampüs ajanının departmanı (yalnızca calisma_alani: kampus)'),
+        ekip_rolu: z.enum(EKIP_ROLLERI).optional().describe("Kampüs ajanının ekipteki rolü: 'lider' ya da 'uzman' (varsayılan)"),
       },
     },
     guvenli((girdi) => {
       const ajan = ajanEkle(girdi);
-      const yer = ajan.calisma_alani === 'kontrol-merkezi' ? 'Kontrol Merkezi konsolu' : 'kendi odası';
+      const yer = ajan.calisma_alani === 'kontrol-merkezi' ? 'Kontrol Merkezi konsolu' : ajan.calisma_alani === 'kampus' ? `kampüs, ${departmanAdi(ajan.departman)}` : 'kendi odası';
       return `${ajan.id} (${ajan.ad}) ajanı eklendi. Çalışma yeri: ${yer}. Durum: boşta.`;
     }),
   );

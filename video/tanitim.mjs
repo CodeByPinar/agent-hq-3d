@@ -1,5 +1,5 @@
 // PINAR HQ tanıtım videosu
-// Hikâye: sorun → çözüm → 4 adım (görev ver, takip et, birlikte çalışma, onay) → kontrol merkezi ve çatı → sonuç.
+// Hikâye: sorun → çözüm → 4 adım (görev ver, takip et, birlikte çalışma, onay) → kontrol merkezi, kampüs ve çatı → sonuç.
 // Sahnedeki her değişiklik gerçek bir MCP çağrısıyla olur; çağrı ekranda terminal kartı olarak gösterilir.
 //
 // Kullanım:  node video/tanitim.mjs            -> video/PINAR-HQ-tanitim.mp4
@@ -253,15 +253,15 @@ const KIM_MCP = 'CLAUDE CODE  →  MCP · sanal-ofis';
 //   sure, hazirla (kayıttan önce; kamera ve panel), isinma (kaydedilmeyen kare sayısı), sim (karakter hızı),
 //   dondur (px/kare yavaş dönüş; yalnızca genel planlar), perde | yazi, olaylar [{ t, yap, olay }], vurgu, halka, yaklas
 const SAHNELER = [
-  { ad: 'baslik', sure: 4.5, hazirla: [S("katSec('tum')")], yaklas: 0.05, perdeCik: true,
+  { ad: 'baslik', sure: 4.5, hazirla: [S("binaSec('genel')")], yaklas: 0.05, perdeCik: true,
     perde: { ust: 'CLAUDE CODE  +  MCP', logo: true, baslik: 'PINAR HQ', alt: 'Yapay zekâ ajanlarınız için <b>canlı 3B ofis</b>' } },
   { ad: 'sorun', sure: 6, yaklas: 0.05, perdeCik: true,
     perde: { ust: 'SORUN', h1: 84, baslik: 'Ajanlarınız çalışıyor.<br>Peki ne yapıyorlar?',
       alt: 'Claude Code ajanları arka planda iş görür. <b>Kim ne yapıyor, kim bekliyor, neyi onaylamanız gerekiyor</b> — hepsi terminal çıktısında kaybolur.' } },
   { ad: 'cozum', sure: 7, foto: 5, yaklas: 0.05,
-    yazi: { etiket: 'ÇÖZÜM', baslik: 'Ekibinizi görün', alt: 'PINAR HQ, ajanlarınızı MCP üzerinden canlı bir ofise taşır. <b>Her çalışanın adı, unvanı ve işine göre döşenmiş bir odası var</b>; görevler, toplantılar ve onaylar anında burada görünür.' } },
+    yazi: { etiket: 'ÇÖZÜM', baslik: 'Ekibinizi görün', alt: 'PINAR HQ, ajanlarınızı MCP üzerinden canlı bir ofise taşır: <b>loft ve üç katlı kampüs</b>. Her çalışanın adı, unvanı ve masası var; görevler, toplantılar ve onaylar anında burada görünür.' } },
 
-  { ad: 'gorev', sure: 9.5, foto: 9, hazirla: [S('katSec(1)')], olaySag: true,
+  { ad: 'gorev', sure: 9.5, foto: 9, hazirla: [S("binaSec('loft')"), S('katSec(1)')], olaySag: true,
     yazi: { etiket: 'ADIM 1', adim: 1, baslik: 'Görev verin', alt: 'Claude Code\'a verdiğiniz iş, ilgili ajanın odasına <b>anında</b> düşer. Ajan masasında çalışmaya başlar.' },
     olaylar: [
       { t: 0.9, yap: () => arac('ajan_gorevlendir', { ajan: 'kodcu', baslik: 'Giriş sayfası hatasını düzelt', oncelik: 'yüksek' }),
@@ -277,7 +277,8 @@ const SAHNELER = [
     yazi: { etiket: 'ADIM 2', adim: 2, baslik: 'Takip edin', alt: 'Kimin ne yaptığı tek bakışta: odadaki monitörde <b>gerçek görev</b>, yan panelde durum, öncelik ve geçmiş.' },
     vurgu: { hedef: 'metin:Giriş sayfası hatasını düzelt', bas: 1.2 } },
 
-  { ad: 'ekip', sure: 8.5, foto: 8.3, isinma: 480, sim: 2.5, simKayit: 1.4,
+  // Isınma uzun: üç ajan üst kattan inip kayıt başlamadan toplantı masasına oturur (480 karede biri hâlâ yürüyordu)
+  { ad: 'ekip', sure: 8.5, foto: 8.3, isinma: 1200, sim: 3, simKayit: 1.4,
     hazirla: [
       () => arac('toplanti_yonet', { islem: 'baslat', konu: 'Sprint planlama', duzenleyen: 'yonetici', katilimcilar: ['kodcu', 'arastirmaci', 'raporcu'] }),
       "__tikla('#katCubugu', 'data-mekan', 'toplanti')",
@@ -293,7 +294,20 @@ const SAHNELER = [
     yazi: { etiket: 'OPERASYON', baslik: 'Kontrol Merkezi', alt: 'İzleme, güvenlik ve yayın ajanları <b>kapalı operasyon odasında</b> konsollardan sistemi izler. Video duvarında onay kuyruğu ve aktif görevler canlıdır.' },
     olaylar: [{ t: 0.6, olay: { kim: KIM_MCP, satir: cagri('ajan_gorevlendir', { ajan: 'izleyici', baslik: 'Gece test çalışmasını izle' }), sonuc: '✓ G-0004 · Barış Koç konsolunda çalışıyor' } }] },
 
-  { ad: 'onay', sure: 10, foto: 4, hazirla: [S("katSec('tum')"), "__tikla('#profilMenu', 'data-mekan', 'onaylar')"],
+  { ad: 'kampus', sure: 9, foto: 6.5, hazirla: ["document.querySelector('[data-islem=kapat]')?.click()", S("binaSec('kampus')")], yaklas: 0.06,
+    yazi: { etiket: 'KAMPÜS', baslik: 'Üç katlı kampüs', alt: 'Loftun yanında, cam köprüyle bağlı kurumsal bina: <b>40\'tan fazla oda, 22 uzman ajan</b>. Yönetim ve karşılama, yazılım departmanları, sunucu ve laboratuvarlar.' } },
+
+  { ad: 'departman', sure: 9.5, foto: 8.5, hazirla: ["__tikla('#katCubugu', 'data-mekan', 'backend')"], yaklas: 0.05, olaySag: false,
+    yazi: { etiket: 'DEPARTMAN', baslik: 'Her ajan kendi ekibinde', alt: 'Backend ekibi: Atlas, Mert ve Nova. Görev ilgili uzmana gider; ajan <b>departmanındaki masasında</b> çalışmaya başlar.' },
+    olaylar: [
+      { t: 0.9, yap: () => arac('ajan_gorevlendir', { ajan: 'php-api', baslik: 'Ödeme API uç noktası', oncelik: 'yüksek' }),
+        olay: { kim: KIM_MCP, satir: cagri('ajan_gorevlendir', { ajan: 'php-api', baslik: 'Ödeme API uç noktası' }) }, halka: { ajan: 'php-api', etiket: 'Atlas · çalışıyor' } },
+      { t: 4.6, yap: () => arac('ajan_gorevlendir', { ajan: 'go-node', baslik: 'Bildirim mikroservisi' }),
+        olay: { kim: KIM_MCP, satir: cagri('ajan_gorevlendir', { ajan: 'go-node', baslik: 'Bildirim mikroservisi' }) }, halka: { ajan: 'go-node', etiket: 'Nova · çalışıyor' } },
+    ],
+    vurgu: { hedef: 'metin:Atlas', bas: 1.6 } },
+
+  { ad: 'onay', sure: 10, foto: 4, hazirla: [S("binaSec('loft')"), "__tikla('#profilMenu', 'data-mekan', 'onaylar')"],
     yazi: { etiket: 'ADIM 4', adim: 4, baslik: 'Kritik işler size sorulur', alt: 'Push, deploy, e-posta: ajan önce <b>onay ister</b>. Onay olmadan komut çalışmaz; kararı yalnızca siz verirsiniz.' },
     olaylar: [
       { t: 0.9, yap: () => arac('onay_iste', { tur: 'push', ozet: 'Giriş hatası düzeltmesini main dalına gönder', detay: 'git push origin main', isteyen: 'kodcu' }),
@@ -314,14 +328,15 @@ const SAHNELER = [
     yazi: { etiket: 'OFİS YAŞAMI', baslik: 'Molada çatıya çıkarlar', alt: 'Merdivenden çatıya: <b>pergolalı yemekhane</b> ve cam seralı <b>kış bahçesi</b>. Molada yemek seçen ajan büfeden tabağını alır, terasta yer.' } },
 
   { ad: 'sonuc', sure: 8, foto: 7.5, hazirla: [
+      "document.querySelector('[data-islem=kapat]')?.click()",
       ...['incelemeci', 'test-uzmani', 'asistan', 'guvenlik'].map((id) => S(`aktorZorla('${id}', null)`)),
-      "__tikla('#katCubugu', 'data-kat', 'tum')",
+      S("binaSec('genel')"),
     ], yaklas: 0.05, sim: 1.6, simKayit: 1.6,
     yazi: { etiket: 'SONUÇ', baslik: 'Her şey kayıt altında', alt: 'Görevler tamamlandı ve geçmişe yazıldı. Ajanlar odalarına döner; <b>ekip yeni işe hazır</b>.' },
     olaylar: [
       { t: 0.7, yap: async () => { await arac('toplanti_yonet', { islem: 'bitir', id: 'T-0001', sonuc: 'Sprint planı hazır' });
-        for (const a of ['kodcu', 'arastirmaci', 'raporcu', 'izleyici']) await arac('ajan_durum_guncelle', { ajan: a, durum: 'boşta', sonuc: 'Tamamlandı' });
-        return 'G-0001…G-0004 tamamlandı · T-0001 bitti'; },
+        for (const a of ['kodcu', 'arastirmaci', 'raporcu', 'izleyici', 'php-api', 'go-node']) await arac('ajan_durum_guncelle', { ajan: a, durum: 'boşta', sonuc: 'Tamamlandı' });
+        return 'G-0001…G-0006 tamamlandı · T-0001 bitti'; },
         olay: { kim: KIM_MCP, satir: cagri('ajan_durum_guncelle', { ajan: 'kodcu', durum: 'boşta' }) + '<br>' + cagri('ajan_durum_guncelle', { ajan: '…', durum: 'boşta' }) } },
     ],
     vurgu: { hedef: '.sayac.bosta', bas: 1.2 } },
@@ -463,7 +478,7 @@ async function main() {
       kareNo++;
     }
     if (sh.dondur) { await s.fare('mouseReleased', fx, merkez.y, 0); aci += fx - merkez.x; }
-    if (process.env.TANITIM_TANI) log('Ajanlar (ekran):', JSON.stringify(await s.js("['kodcu','arastirmaci','raporcu'].map((id) => { const p = window.__ofis.sahne.aktorKonumu(id); return p && [Math.round(p.x), Math.round(p.y)]; })")));
+    if (process.env.TANITIM_TANI) log('Ajanlar:', JSON.stringify(await s.js("window.__ofis.sahne.aktorler().filter((a) => ['kodcu','arastirmaci','raporcu'].includes(a.id)).map((a) => [a.id, a.hal, a.yer, a.x.toFixed(1), a.y.toFixed(1), a.z.toFixed(1)])")));
     log(`Sahne "${sh.ad}" bitti: ${kareSay} kare, ${((Date.now() - sahneBas) / kareSay).toFixed(0)} ms/kare`);
   }
 

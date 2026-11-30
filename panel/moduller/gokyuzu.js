@@ -138,15 +138,16 @@ export function gokyuzuKur(K, s) {
       sonHesap = -1e9;
     },
     // Ofis yeniden kurulduğunda şehir malzemeleri ve yağış bölgesi bağlanır
-    sehirBagla(yeni, G, D) {
+    // G, D: binaların kapladığı alan; (cx, cz): merkezi (loft ve kampüs birlikte)
+    sehirBagla(yeni, G, D, cx = 0, cz = 0) {
       Object.assign(sehir, yeni);
       if (yagis) { sahne.remove(yagis.grup); yagis.geo.dispose(); yagis.karGeo.dispose(); }
       const r = K.rastgele(53), adet = s.hafif ? 700 : 1500, H = 80, yari = Math.max(G, D) / 2 + 3;
       const cizgi = [], nokta = [];
       while (nokta.length < adet * 3) {
-        const x = (r() - 0.5) * 190, z = (r() - 0.5) * 190, y = r() * H;
+        const x = cx + (r() - 0.5) * 190, z = cz + (r() - 0.5) * 190, y = r() * H;
         // Kamera ile ofis arasına yağış konmaz: kesit görünümde ofisin içine yağıyormuş gibi durmasın
-        if ((x + z) / Math.SQRT2 > -yari && Math.abs(x - z) / Math.SQRT2 < yari + 4) continue;
+        if ((x - cx + z - cz) / Math.SQRT2 > -yari && Math.abs(x - cx - (z - cz)) / Math.SQRT2 < yari + 4) continue;
         nokta.push(x, y, z);
         cizgi.push(x, y, z, x + 0.05, y - 0.9, z);
       }

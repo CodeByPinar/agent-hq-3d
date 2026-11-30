@@ -139,6 +139,424 @@
       "guncelleme": "2026-11-29T12:32:35.635Z",
       "unvan": "Sürüm ve Yayın Yöneticisi",
       "karakter": "erkek"
+    },
+    {
+      "id": "php-api",
+      "ad": "Atlas",
+      "unvan": "Backend Ekip Lideri · PHP ve API",
+      "gorev": "PHP ile REST ve GraphQL API geliştirme, servis mimarisi ve backend ekibinin teknik liderliği",
+      "yetenekler": [
+        "php",
+        "laravel",
+        "rest api",
+        "graphql"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.467Z",
+      "departman": "backend",
+      "ekip_rolu": "lider"
+    },
+    {
+      "id": "dotnet",
+      "ad": "Mert",
+      "unvan": "Kıdemli .NET Geliştirici",
+      "gorev": ".NET ve C# ile kurumsal servis ve uygulama geliştirme",
+      "yetenekler": [
+        "c#",
+        ".net",
+        "asp.net core",
+        "entity framework"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.470Z",
+      "departman": "backend",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "go-node",
+      "ad": "Nova",
+      "unvan": "Backend Geliştirici · Go ve Node.js",
+      "gorev": "Go ve Node.js ile yüksek performanslı mikroservis geliştirme",
+      "yetenekler": [
+        "go",
+        "node.js",
+        "mikroservis",
+        "grpc"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.472Z",
+      "departman": "backend",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "react-next",
+      "ad": "Mira",
+      "unvan": "Frontend Ekip Lideri · React ve Next.js",
+      "gorev": "React ve Next.js ile web arayüzü geliştirme, frontend ekibinin teknik liderliği",
+      "yetenekler": [
+        "react",
+        "next.js",
+        "ssr",
+        "web performansı"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.475Z",
+      "departman": "frontend",
+      "ekip_rolu": "lider"
+    },
+    {
+      "id": "typescript-ui",
+      "ad": "Ece",
+      "unvan": "Frontend Geliştirici · TypeScript ve UI",
+      "gorev": "TypeScript ile arayüz bileşenleri ve tasarım sistemi geliştirme",
+      "yetenekler": [
+        "typescript",
+        "ui bileşenleri",
+        "erişilebilirlik",
+        "css"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.478Z",
+      "departman": "frontend",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "fullstack",
+      "ad": "Arda",
+      "unvan": "Full Stack Geliştirici",
+      "gorev": "Uçtan uca uygulama geliştirme: veritabanından arayüze",
+      "yetenekler": [
+        "node.js",
+        "react",
+        "postgresql",
+        "docker"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.481Z",
+      "departman": "fullstack",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "mobil",
+      "ad": "Lina",
+      "unvan": "Mobil Uygulama Geliştirici",
+      "gorev": "Android ve iOS uygulamaları geliştirme ve mağaza yayınına hazırlama",
+      "yetenekler": [
+        "kotlin",
+        "swift",
+        "react native",
+        "mobil test"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.484Z",
+      "departman": "mobil",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "uiux",
+      "ad": "Vera",
+      "unvan": "UI/UX Tasarımcısı",
+      "gorev": "Arayüz tasarımı ve deneyim tasarımı: akışlar, prototipler ve kullanıcı testleri",
+      "yetenekler": [
+        "figma",
+        "prototip",
+        "kullanıcı araştırması",
+        "tasarım sistemi"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.486Z",
+      "departman": "uiux",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "qa-otomasyon",
+      "ad": "Bora",
+      "unvan": "QA ve Test Otomasyon Uzmanı",
+      "gorev": "Test otomasyonu, regresyon testleri ve kalite güvence süreçleri",
+      "yetenekler": [
+        "playwright",
+        "test otomasyonu",
+        "regresyon",
+        "ci testleri"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.489Z",
+      "departman": "qa",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "devops",
+      "ad": "Kerem",
+      "unvan": "DevOps Ekip Lideri",
+      "gorev": "Docker ve CI/CD boru hatları, sürüm otomasyonu ve DevOps ekibinin liderliği",
+      "yetenekler": [
+        "docker",
+        "ci/cd",
+        "github actions",
+        "terraform"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.491Z",
+      "departman": "devops",
+      "ekip_rolu": "lider"
+    },
+    {
+      "id": "cloud",
+      "ad": "Bulut",
+      "unvan": "Bulut ve Kubernetes Mühendisi",
+      "gorev": "Bulut altyapısı ve Kubernetes küme yönetimi",
+      "yetenekler": [
+        "kubernetes",
+        "aws",
+        "azure",
+        "helm"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.495Z",
+      "departman": "devops",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "siber-analiz",
+      "ad": "Shadow",
+      "unvan": "Siber Güvenlik Analisti",
+      "gorev": "Güvenlik analizi, zafiyet değerlendirmesi ve güvenlik operasyonları",
+      "yetenekler": [
+        "zafiyet analizi",
+        "siem",
+        "sertleştirme",
+        "olay analizi"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "android",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.497Z",
+      "departman": "siber",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "ag-yonetimi",
+      "ad": "Kaan",
+      "unvan": "Ağ ve Sistem Yöneticisi",
+      "gorev": "Cisco ağ yönetimi, sistem altyapısı ve sunucu bakımı",
+      "yetenekler": [
+        "cisco",
+        "vlan",
+        "linux",
+        "windows server"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.500Z",
+      "departman": "ag-sistem",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "it-destek",
+      "ad": "Emir",
+      "unvan": "IT Destek Uzmanı",
+      "gorev": "Personel teknik desteği, cihaz kurulumu ve yardım masası",
+      "yetenekler": [
+        "yardım masası",
+        "donanım",
+        "hesap yönetimi",
+        "envanter"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.503Z",
+      "departman": "it-destek",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "proje-yonetimi",
+      "ad": "Selin",
+      "unvan": "Proje Yöneticisi",
+      "gorev": "Sprint planlama, proje takibi ve paydaş raporlaması",
+      "yetenekler": [
+        "scrum",
+        "sprint planlama",
+        "risk yönetimi",
+        "raporlama"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.505Z",
+      "departman": "proje",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "soc",
+      "ad": "Raven",
+      "unvan": "SOC Analisti",
+      "gorev": "Güvenlik izleme, alarm triyajı ve olay müdahalesi",
+      "yetenekler": [
+        "siem",
+        "izleme",
+        "olay müdahalesi",
+        "tehdit avı"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.508Z",
+      "departman": "soc",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "pentest",
+      "ad": "Ghost",
+      "unvan": "Sızma Testi Uzmanı",
+      "gorev": "Yetkili sızma testleri ve güvenlik doğrulaması; yalnızca yazılı yetki ve tanımlı kapsamla",
+      "yetenekler": [
+        "sızma testi",
+        "web güvenliği",
+        "kapsam yönetimi",
+        "raporlama"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "android",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.510Z",
+      "departman": "pentest",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "sanallastirma",
+      "ad": "Onur",
+      "unvan": "Sanallaştırma Uzmanı",
+      "gorev": "Proxmox, VMware ve Hyper-V ile sanallaştırma altyapısı yönetimi",
+      "yetenekler": [
+        "proxmox",
+        "vmware",
+        "hyper-v",
+        "yedekleme"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.513Z",
+      "departman": "sanallastirma",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "arge",
+      "ad": "Ada",
+      "unvan": "Ar-Ge Uzmanı",
+      "gorev": "Yeni teknoloji araştırmaları, denemeler ve kavram kanıtı prototipleri",
+      "yetenekler": [
+        "teknoloji araştırması",
+        "prototip",
+        "kavram kanıtı",
+        "trend izleme"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.516Z",
+      "departman": "arge",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "yapay-zeka",
+      "ad": "Orion",
+      "unvan": "Yapay Zekâ Mühendisi",
+      "gorev": "Yapay zekâ ve makine öğrenmesi: model geliştirme, eğitim ve değerlendirme",
+      "yetenekler": [
+        "python",
+        "pytorch",
+        "mlops",
+        "llm"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "android",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.519Z",
+      "departman": "ai-lab",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "veri-analizi",
+      "ad": "Defne",
+      "unvan": "Veri Analisti",
+      "gorev": "Veri analizi, gösterge panoları ve raporlama",
+      "yetenekler": [
+        "sql",
+        "python",
+        "power bi",
+        "istatistik"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "kadin",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.521Z",
+      "departman": "veri",
+      "ekip_rolu": "uzman"
+    },
+    {
+      "id": "donanim",
+      "ad": "Eren",
+      "unvan": "Donanım Test Mühendisi",
+      "gorev": "Bilgisayar ve cihaz donanım testleri, arıza analizi",
+      "yetenekler": [
+        "donanım testi",
+        "arıza analizi",
+        "ölçüm",
+        "envanter"
+      ],
+      "calisma_alani": "kampus",
+      "karakter": "erkek",
+      "durum": "boşta",
+      "aktif_gorev": null,
+      "guncelleme": "2026-11-29T19:45:18.524Z",
+      "departman": "donanim",
+      "ekip_rolu": "uzman"
     }
   ]
 }

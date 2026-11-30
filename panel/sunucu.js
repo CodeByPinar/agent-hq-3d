@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { DATA_DIR } from '../src/yollar.js';
 import { hazirla, oku } from '../src/depo.js';
-import { CALISMA_ALANLARI, KARAKTER_TURLERI, ajanGetir, ajanEkle, ajanSil, isiBitir, durumAyarla, ofiseYansit } from '../src/ajan-durum.js';
+import { CALISMA_ALANLARI, KARAKTER_TURLERI, DEPARTMAN_IDLERI, EKIP_ROLLERI, departmanAdi, ajanGetir, ajanEkle, ajanSil, isiBitir, durumAyarla, ofiseYansit } from '../src/ajan-durum.js';
 import { onaylariGetir } from '../src/onaylar.js';
 import { YONETICI, TOPLANTI_ODASI, mesajGonder, aramaBitir, toplantiBaslat, toplantiBitir, gecmis, canliOzet } from '../src/iletisim.js';
 import { takvimAyari, takvimiCalistir } from '../src/mesai-takvimi.js';
@@ -55,6 +55,8 @@ const semalar = {
     yetenekler: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
     calisma_alani: z.enum(CALISMA_ALANLARI).default('oda'),
     karakter: z.enum(KARAKTER_TURLERI).optional(),
+    departman: z.enum(DEPARTMAN_IDLERI).optional(),
+    ekip_rolu: z.enum(EKIP_ROLLERI).optional(),
   }),
   mesaj: z.object({
     alici: z.string().trim().min(1).max(40),
@@ -92,7 +94,7 @@ function goruntu() {
     ajanlar: ajanlar.map((a) => {
       const aktif = gorevler.find((g) => g.id === a.aktif_gorev && g.durum === 'aktif');
       return {
-        id: a.id, ad: a.ad, unvan: a.unvan ?? null, gorev: a.gorev, yetenekler: a.yetenekler ?? [], calisma_alani: a.calisma_alani ?? 'oda', karakter: a.karakter ?? null,
+        id: a.id, ad: a.ad, unvan: a.unvan ?? null, gorev: a.gorev, yetenekler: a.yetenekler ?? [], calisma_alani: a.calisma_alani ?? 'oda', karakter: a.karakter ?? null, departman: a.departman ?? null, ekip_rolu: a.ekip_rolu ?? null,
         durum: a.durum, guncelleme: a.guncelleme,
         aktif_gorev: aktif ? gorevOzeti(aktif) : null,
         son_isler: gorevler.filter((g) => g.ajan === a.id && g.durum !== 'aktif').slice(-10).reverse().map(gorevOzeti),
@@ -248,7 +250,7 @@ const islemler = {
 
   async ajanEkle(req) {
     const ajan = ajanEkle(await govdeOku(req, semalar.ajan));
-    return ajan.calisma_alani === 'kontrol-merkezi' ? `${ajan.ad} ajanı eklendi; Kontrol Merkezi'nde konsolu hazırlandı.` : `${ajan.ad} ajanı eklendi; odası hazırlandı.`;
+    return ajan.calisma_alani === 'kampus' ? `${ajan.ad} ajanı eklendi; kampüste ${departmanAdi(ajan.departman)} odasında masası hazırlandı.` : ajan.calisma_alani === 'kontrol-merkezi' ? `${ajan.ad} ajanı eklendi; Kontrol Merkezi'nde konsolu hazırlandı.` : `${ajan.ad} ajanı eklendi; odası hazırlandı.`;
   },
 };
 

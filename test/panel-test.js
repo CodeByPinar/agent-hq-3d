@@ -284,6 +284,7 @@ const panelBasligi = () => sekme.calistir('document.querySelector("#detay.acik h
 
 test('masaüstü: sahne yüklenir, sayaçlar ve düzen doğru', async () => {
   await sayfayiAc(1440, 900, false);
+  assert.equal((await sahne('gorunum()')).bina, 'genel', 'GPU ile sahne iki binayla açılır');
   assert.equal(await metin('sToplam'), '3');
   assert.equal(await metin('sCalisan'), '0');
   assert.equal(await metin('sBosta'), '3');
@@ -359,8 +360,9 @@ test('masaüstü: panelden görev durdurulur', async () => {
 test('loft: iki kat ve çatı, kat görünümleri ve ortak mekânlar', async () => {
   await kameraBekle();
   assert.deepEqual((await sahne('katlar()')).map((k) => k.ad), ['Alt Kat', 'Üst Kat', 'Çatı']);
-  assert.deepEqual((await sahne('mekanlar()')).map((m) => m.id).sort(), ['galeri', 'gaming', 'kisbahcesi', 'kontrol', 'mola', 'toplanti', 'yasam', 'yemekhane', 'yonetici']);
-  assert.deepEqual((await sahne('mekanlar()')).filter((m) => m.kat === 2).map((m) => m.id).sort(), ['kisbahcesi', 'yemekhane']);
+  const loftMekanlari = (await sahne('mekanlar()')).filter((m) => m.bina === 'loft');
+  assert.deepEqual(loftMekanlari.map((m) => m.id).sort(), ['galeri', 'gaming', 'kisbahcesi', 'kontrol', 'mola', 'toplanti', 'yasam', 'yemekhane', 'yonetici']);
+  assert.deepEqual(loftMekanlari.filter((m) => m.kat === 2).map((m) => m.id).sort(), ['kisbahcesi', 'yemekhane']);
   // Kat düğmesi: alt kat seçilince üst kat gizlenir, sahne yeniden yüklenmez
   await sekme.calistir('document.querySelector("#katDugmeleri [data-kat=\\"0\\"]").click()');
   assert.deepEqual((await sahne('katlar()')).map((k) => k.gorunur), [true, false, false]);
@@ -380,6 +382,95 @@ test('loft: iki kat ve çatı, kat görünümleri ve ortak mekânlar', async () 
   await sekme.ekranGoruntusu('cati.png');
   await sekme.calistir('document.querySelector("#katDugmeleri [data-kat=tum]").click()');
   assert.equal((await sahne('gorunum()')).mod, 'tum');
+});
+// --- Kampüs: üç katlı kurumsal bina ---
+test('kampüs: üç kat, departmanlar ve çekirdek; bina ve kat görünümleri', async () => {
+  await kameraBekle();
+  assert.deepEqual((await sahne('kampusKatlari()')).map((k) => k.ad), ['1. Kat', '2. Kat', '3. Kat']);
+  const kampus = (await sahne('mekanlar()')).filter((m) => m.bina === 'kampus');
+  const kat = (k) => kampus.filter((m) => m.kat === k).map((m) => m.id);
+  for (const id of ['resepsiyon', 'ceo', 'yonetim-kurulu', 'konferans', 'ik', 'finans', 'hukuk', 'kafeterya', 'sosyal']) assert.ok(kat(0).includes(id), `1. katta ${id}`);
+  for (const id of ['backend', 'frontend', 'fullstack', 'mobil', 'uiux', 'qa', 'devops', 'siber', 'ag-sistem', 'it-destek', 'proje', 'toplanti-odalari', 'sessiz', 'telefon']) assert.ok(kat(1).includes(id), `2. katta ${id}`);
+  for (const id of ['sunucu', 'network-odasi', 'soc', 'pentest', 'sanallastirma', 'network-lab', 'donanim', 'arge', 'ai-lab', 'veri', 'yedekleme', 'ups', 'depo', 'egitim']) assert.ok(kat(2).includes(id), `3. katta ${id}`);
+  // Her katta çekirdek: merdiven, asansör ve teknik dolaplar, WC
+  for (const k of [0, 1, 2]) for (const c of ['merdiven', 'asansor', 'wc']) assert.ok(kat(k).includes(`${c}-${k + 1}`), `${k + 1}. katta ${c}`);
+  // Bina seçici: kampüs seçilince loft gizlenir, kat düğmeleri kampüsün katlarıdır
+  assert.equal(await sekme.calistir('document.querySelectorAll("#binaDugmeleri button").length'), 3);
+  await sekme.calistir('document.querySelector("#binaDugmeleri [data-bina=kampus]").click()');
+  assert.equal((await sahne('gorunum()')).bina, 'kampus');
+  assert.deepEqual(await sekme.calistir('[...document.querySelectorAll("#katDugmeleri button")].map((b) => b.textContent)'), ['Tümü', '1. Kat', '2. Kat', '3. Kat']);
+  assert.ok((await sahne('katlar()')).every((k) => !k.gorunur), 'kampüs görünümünde loft gizlenir');
+  await sekme.calistir('document.querySelector("#katDugmeleri [data-kat=\\"1\\"]").click()');
+  assert.deepEqual((await sahne('kampusKatlari()')).map((k) => k.gorunur), [true, true, false]);
+  await kameraBekle();
+  await bekle(600);
+  await sekme.ekranGoruntusu('kampus-2-kat.png');
+  // Oda listesi kampüsün katlarına göre gruplanır; departmana gidilince paneli açılır
+  await sekme.calistir('document.getElementById("odaDugme").click()');
+  assert.match(await sekme.calistir('document.getElementById("odaListe").innerText'), /kampüs · 1\. kat[\s\S]*kampüs · 2\. kat[\s\S]*kampüs · 3\. kat/i);
+  await sekme.calistir('document.querySelector(\'#odaListe [data-mekan="sunucu"]\').click()');
+  await kosulBekle(async () => (await panelBasligi()) === 'Ana Sunucu Odası', 3000, 'sunucu odası paneli');
+  assert.match(await sekme.calistir('document.getElementById("detay").innerText'), /Kampüs · 3\. Kat[\s\S]*Kartlı geçişli/);
+  assert.deepEqual((await sahne('kampusKatlari()')).map((k) => k.gorunur), [true, true, true]);
+  await sekme.calistir('document.querySelector("[data-islem=kapat]").click()');
+  await sekme.calistir('document.querySelector("#binaDugmeleri [data-bina=genel]").click()');
+  assert.ok((await sahne('katlar()')).every((k) => k.gorunur) && (await sahne('kampusKatlari()')).every((k) => k.gorunur), 'genel görünümde iki bina');
+  // Testin geri kalanı loft görünümünde sürer (yazılımsal çizimde iki bina birlikte yavaştır)
+  await sekme.calistir('document.querySelector("#binaDugmeleri [data-bina=loft]").click()');
+  assert.ok((await sahne('kampusKatlari()')).every((k) => !k.gorunur), 'loft görünümünde kampüs gizlenir');
+});
+test('kampüs: yeni ajan departmanının odasına yerleşir, köprüden lofta yürür ve döner', async () => {
+  assert.equal((await post('/api/ajanlar', { id: 'soc-deneme', ad: 'Raven', unvan: 'SOC Analisti', gorev: 'Güvenlik izleme denemesi', calisma_alani: 'kampus', departman: 'soc', karakter: 'kadin' })).kod, 200);
+  assert.equal((await post('/api/ajanlar', { id: 'depsiz', ad: 'Depsiz', gorev: 'Departmansız kampüs denemesi', calisma_alani: 'kampus' })).kod, 409, 'departmansız kampüs ajanı');
+  assert.equal((await post('/api/ajanlar', { id: 'cakisan', ad: 'Raven', gorev: 'Aynı ad denemesi', calisma_alani: 'kampus', departman: 'qa' })).kod, 409, 'aynı ad');
+  try {
+  await kosulBekle(async () => (await sahne('masalar()')).some((m) => m.id === 'soc-deneme'), 15000, 'kampüs masası');
+  const masa = (await sahne('masalar()')).find((m) => m.id === 'soc-deneme');
+  assert.deepEqual([masa.alan, masa.departman, masa.kat], ['kampus', 'soc', 2]);
+  assert.equal((await sahne('masalar()')).filter((m) => m.alan === 'oda' && m.id).length, 3, 'kampüs ajanı loftta oda almaz');
+  assert.ok((await sahne('koltuklar()')).find((k) => k.id === 'masa:soc-deneme')?.erisilir, 'kampüs masası yürünerek erişilebilir');
+  assert.deepEqual((await sahne('duraklar()')).filter((d) => d.id.startsWith('misafir:soc-deneme') && !d.erisilir).map((d) => d.id), []);
+  // Dolu departman (Backend, 3 masa): her masanın koltuğuna kapıdan yürünür, yaklaşma noktası koltuğun dibindedir;
+  // kapasite dolunca dördüncü ajan reddedilir
+  for (const [id, ad] of [['be-1', 'Birinci Deneme'], ['be-2', 'Ikinci Deneme'], ['be-3', 'Ucuncu Deneme']]) {
+    assert.equal((await post('/api/ajanlar', { id, ad, gorev: 'Backend denemesi', calisma_alani: 'kampus', departman: 'backend' })).kod, 200);
+  }
+  assert.equal((await post('/api/ajanlar', { id: 'be-4', ad: 'Dorduncu Deneme', gorev: 'Backend denemesi', calisma_alani: 'kampus', departman: 'backend' })).kod, 409, 'dolu departman');
+  await kosulBekle(async () => (await sahne('masalar()')).filter((m) => m.departman === 'backend').length === 3, 15000, 'backend masaları');
+  const kampusKoltuklari = (await sahne('koltuklar()')).filter((k) => /^masa:(be-|soc-)/.test(k.id));
+  assert.equal(kampusKoltuklari.length, 4);
+  for (const k of kampusKoltuklari) {
+    assert.ok(k.erisilir, `${k.id} erişilebilir olmalı`);
+    assert.ok(k.yakin, `${k.id} koltuğunun yaklaşma noktası koltuğun dibinde olmalı`);
+  }
+  for (const id of ['be-1', 'be-2', 'be-3']) assert.equal((await fetch(`${TABAN}/api/ajanlar/${id}`, { method: 'DELETE' })).status, 200);
+  // Silme ofisi yeniden kurar (gecikmeli, birleştirilmiş); yürüyüş kurulumdan sonra başlamalı, yoksa kurulum hedefi sıfırlar
+  await kosulBekle(async () => !(await sahne('masalar()')).some((m) => m.departman === 'backend'), 15000, 'backend masalarının kalkması');
+  await bekle(2500);
+  // Ajan paneli: çalışma yeri kampüs departmanıdır; seçilince kamera kampüsteki masaya yaklaşır
+  await sekme.calistir('window.__ofis.sahne.sec("soc-deneme")');
+  await sahne('kameraDuragan()');
+  // Kampüsün 3. katından köprüyle loftun gaming odasına ve geri: ışınlanmadan, eşyaların içinden geçmeden
+  await sahne('simHizi(6)');
+  await sahne('aktorZorla("soc-deneme", { tur: "koltuk", id: "gaming:0" })');
+  let engel = 0;
+  await kosulBekle(async () => {
+    if (await sahne('aktorEngelde("soc-deneme")')) engel++;
+    const a = (await sahne('aktorler()')).find((x) => x.id === 'soc-deneme');
+    return a.hal === 'otur' && a.yer === 'gaming:0';
+  }, 60000, 'kampüsten loftun gaming odasına yürüyüş', 400);
+  assert.equal(engel, 0, 'yürürken eşyanın ya da duvarın içine girmemeli');
+  await sahne('aktorZorla("soc-deneme", null)');
+  await kosulBekle(async () => {
+    const a = (await sahne('aktorler()')).find((x) => x.id === 'soc-deneme');
+    return a.hal === 'otur' && a.yer === 'masa:soc-deneme';
+  }, 60000, 'masaya dönüş', 400);
+  } finally {
+    // Test yarıda kalsa da eklenen ajanlar kalkar; sonraki testler üç ajanlı ofisle sürer
+    await sahne('simHizi(1)');
+    for (const id of ['be-1', 'be-2', 'be-3', 'soc-deneme']) await fetch(`${TABAN}/api/ajanlar/${id}`, { method: 'DELETE' }).catch(() => {});
+    await kosulBekle(async () => !(await sahne('masalar()')).some((m) => m.alan === 'kampus'), 15000, 'kampüs masasının kalkması');
+  }
 });
 test('loft: yönetici odasına tıklayınca kamera yaklaşır ve yönetici paneli açılır', async () => {
   await sahne('kediZorla("uyu", 600, "yatak")');             // kedi tıklama noktasına denk gelmesin
@@ -744,9 +835,13 @@ test('mobil: düzen sığar, dokunarak panel açılır', async () => {
   await sekme.dokun(p.x, p.y);
   await kosulBekle(() => sekme.calistir('document.getElementById("detay").classList.contains("acik")'), 3000, 'mobil panelin açılması');
   assert.equal(await sekme.calistir('document.querySelector("#detay h2").textContent'), 'Kodcu');
-  await bekle(500);
-  const panelKutu = await sekme.calistir('(() => { const r = document.getElementById("detay").getBoundingClientRect(); return { sol: r.left, sag: r.right, alt: r.bottom, ust: r.top, g: innerWidth, y: innerHeight }; })()');
-  assert.ok(panelKutu.sol >= 0 && panelKutu.sag <= panelKutu.g && Math.round(panelKutu.alt) <= panelKutu.y && panelKutu.ust > 0, 'mobil panel ekrana sığmalı');
+  // Panel alttan kayarak açılır: geçiş bitince ekrana sığmalı
+  const sigdi = (k) => k.sol >= 0 && k.sag <= k.g && Math.round(k.alt) <= k.y && k.ust > 0;
+  const panelKutu = await kosulBekle(async () => {
+    const k = await sekme.calistir('(() => { const r = document.getElementById("detay").getBoundingClientRect(); return { sol: r.left, sag: r.right, alt: r.bottom, ust: r.top, g: innerWidth, y: innerHeight }; })()');
+    return sigdi(k) ? k : null;
+  }, 5000, 'mobil panelin ekrana yerleşmesi');
+  assert.ok(sigdi(panelKutu), 'mobil panel ekrana sığmalı');
   await sekme.ekranGoruntusu('mobil-panel.png');
 });
 test('tarayıcı konsolunda hata yok', async () => {

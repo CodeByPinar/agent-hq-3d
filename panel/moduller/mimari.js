@@ -7,6 +7,10 @@
 //   Üst kat  : ajan odaları (karşılıklı iki sıra), sağda gaming odası ve galeri, önde cam korkuluklu balkon.
 //   Ek katlar: bir kattaki oda kapasitesi dolunca aynı planla yeni çalışma katı eklenir.
 //   Çatı     : en üst çalışma katının sağ bölümünün üstünde kış bahçesi ve yemekhane (moduller/cati.js).
+//   Kampüs   : sağdaki ikiz kulenin tepesinde üç katlı kurumsal bina (moduller/kampus.js); zemin katta cam
+//              köprü loftun lobisini kampüsün koridoruna bağlar. Kat seviyeleri loftla aynıdır.
+
+import { KAMPUS, KAMPUS_MERDIVEN } from './kampus-plan.js';
 
 export const KAT_Y = 3.6;          // döşemeden döşemeye kat yüksekliği
 export const TAVAN = 3.2;          // asma kat altındaki net yükseklik
@@ -52,7 +56,20 @@ export function yerlesimHesapla(ajanSayisi, S) {
   alan.kisbahcesi = { kat: catiKati, x0: x0 + BG, x1, z0: zArka, z1: zArka + 6.85 };
   alan.yemekhane = { kat: catiKati, x0: x0 + BG, x1, z0: zArka + 6.85, z1: zKenar };
 
-  return { sutun, kapasite, calismaKati, catiKati, cati, katSayisi: calismaKati + 2, BG, G, D, x0, x1, zArka, zOn, zBlokOn, zKenar, zKoridor, odaYeri, alan, merdiven };
+  const kampus = kampusYeri(x1, zArka);
+  return { sutun, kapasite, calismaKati, catiKati, cati, katSayisi: calismaKati + 2, BG, G, D, x0, x1, zArka, zOn, zBlokOn, zKenar, zKoridor, odaYeri, alan, merdiven, kampus };
+}
+
+// Kampüsün dünya koordinatlarındaki yeri: loftun sağ kenarından köprü boyu kadar ötede, arka cephesi loftla hizalı
+export function kampusYeri(loftX1, zArka) {
+  const x0 = loftX1 + KAMPUS.KOPRU, z0 = zArka;
+  const zK0 = z0 + KAMPUS.ARKA, zK1 = zK0 + KAMPUS.KORIDOR;
+  const m = KAMPUS_MERDIVEN;
+  return {
+    x0, x1: x0 + KAMPUS.G, z0, z1: z0 + KAMPUS.D, zK0, zK1, katSayisi: KAMPUS.KAT_SAYISI,
+    merdiven: { xUst: x0 + m.xUst, xAlt: x0 + m.xAlt, z0: z0 + m.z0, z1: z0 + m.z1 },
+    kopru: { x0: loftX1, x1: x0, z0: zK0 + 0.2, z1: zK1 - 0.2 },
+  };
 }
 
 
@@ -76,8 +93,9 @@ export function korkulukZ(K, grup, za, zb, x, y = 0) {
 }
 
 // Modern metal merdiven: çelik kirişler, ahşap basamaklar (InstancedMesh), cam korkuluk.
-// xAlt'tan xUst'e doğru yükselir; z0-z1 arası genişliktedir.
-export function merdivenKur(K, grup, m, altSahanlik) {
+// xAlt'tan xUst'e doğru yükselir; z0-z1 arası genişliktedir. sahanlikKorkulugu: sahanlıkların z1 kenarındaki ve
+// üst sahanlığın uç kenarındaki korkuluklar (loftta balkon tarafı açıktır; kampüste sahanlıklar koridora açılır).
+export function merdivenKur(K, grup, m, altSahanlik, sahanlikKorkulugu = true) {
   const { THREE, mal, blok, ekle, yKutu } = K;
   const y0 = 0;
   const yuk = KAT_Y, adim = 20, rht = yuk / adim, gidis = (m.xAlt - m.xUst) / adim;
@@ -111,12 +129,14 @@ export function merdivenKur(K, grup, m, altSahanlik) {
   // Üst sahanlık: balkon kenarına bağlanır
   blok(1.25, 0.2, gen + 0.14, mal.metal, m.xUst - 0.62, y0 + yuk - 0.1, zm + 0.05, grup);
   blok(1.2, 0.02, gen, mal.ahsapMasa, m.xUst - 0.62, y0 + yuk + 0.01, zm, grup, { golge: false });
-  korkulukX(K, grup, m.xUst - 1.25, m.xUst, m.z1, y0 + yuk);
-  korkulukZ(K, grup, m.z0, m.z1, m.xUst - 1.25, y0 + yuk);
+  if (sahanlikKorkulugu) {
+    korkulukX(K, grup, m.xUst - 1.25, m.xUst, m.z1, y0 + yuk);
+    korkulukZ(K, grup, m.z0, m.z1, m.xUst - 1.25, y0 + yuk);
+  }
   // Alt sahanlık (yalnızca üst katlardaki kollarda; zemin katta merdiven döşemeden başlar)
   if (altSahanlik) {
     blok(1.15, 0.2, gen + 0.14, mal.metal, m.xAlt + 0.55, y0 - 0.1, zm + 0.05, grup);
-    korkulukX(K, grup, m.xAlt, m.xAlt + 1.1, m.z1, y0);
+    if (sahanlikKorkulugu) korkulukX(K, grup, m.xAlt, m.xAlt + 1.1, m.z1, y0);
   }
 }
 

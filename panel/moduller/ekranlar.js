@@ -2,6 +2,8 @@
 //   kod       : kod düzenleyici + terminal ve test çıktıları
 //   arastirma : tarayıcı (arama sonuçları, makale) + veri tablosu
 //   rapor     : hesap tablosu + rapor belgesi ve grafik
+//   tasarim   : tasarım tuvali (çerçeveler, katmanlar) + renk ve bileşen paneli
+//   ag        : ağ topolojisi + terminal
 // Ajan çalışmıyorsa bekleme ekranı, masasında değilse kilit ekranı görünür. Mesaj, arama ve toplantı
 // bildirimleri gerçek iletişim kayıtlarından gelir ve ekranın üstünde belirir.
 
@@ -14,7 +16,9 @@ export function rolBul(ajan) {
   const m = `${ajan.id} ${ajan.unvan ?? ''} ${ajan.gorev} ${(ajan.yetenekler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
   if (/izleme|izleyici|monitor/.test(m)) return 'izleme';
   if (/sürüm|yayın|yayin|build|release/.test(m)) return 'yayin';
-  if (/sızıntı|onay denetimi|güvenlik uzman|bilgi güvenliği/.test(m)) return 'guvenlik';
+  if (/sızıntı|onay denetimi|güvenlik uzman|bilgi güvenliği|güvenlik analiz|penetrasyon|sızma test/.test(m)) return 'guvenlik';
+  if (/ui\/ux|arayüz tasarım|deneyim tasarım|tasarımcı|tasarım stüdyo/.test(m)) return 'tasarim';
+  if (/ağ yönetim|network|cisco|sanallaştırma|proxmox|kubernetes|bulut altyapı/.test(m)) return 'ag';
   if (/yazılım|geliştir|developer|program/.test(m)) return 'kod';
   if (/incele|review/.test(m)) return 'inceleme';
   if (/test|kalite güvence|qa\b/.test(m)) return 'test';
@@ -36,7 +40,63 @@ const ROL_EKRANLARI = {
   izleme: [veriTablosu, terminal],
   guvenlik: [terminal, raporBelgesi],
   yayin: [terminal, hesapTablosu],
+  tasarim: [tasarimTuvali, tasarimPaneli],
+  ag: [agTopolojisi, terminal],
 };
+
+// Tasarım aracı: çerçeveler ve imleç
+function tasarimTuvali(c, G, Y, K, tohum, t) {
+  zemin(c, G, Y, '#1e1e24');
+  baslikCubugu(c, G, 'tasarım — ekranlar', '#f9a8d4');
+  const r = K.rastgele(tohum * 3 + 1);
+  for (let i = 0; i < 3; i++) {
+    const x = 16 + i * ((G - 32) / 3), w = (G - 32) / 3 - 14, y = 34;
+    c.fillStyle = '#f8fafc';
+    c.fillRect(x, y, w, Y - 50);
+    c.fillStyle = ['#a78bfa', '#38bdf8', '#f472b6'][i];
+    c.fillRect(x + 6, y + 8, w - 12, 18);
+    c.fillStyle = '#e2e8f0';
+    for (let k = 0; k < 4; k++) c.fillRect(x + 6, y + 34 + k * 16, (w - 12) * (0.5 + r() * 0.5), 9);
+    c.fillStyle = '#cbd5e1';
+    c.fillRect(x + 6, Y - 40, w - 12, 18);
+  }
+  const ix = 30 + ((t * 40 + tohum * 17) % (G - 60)), iy = 60 + Math.abs(Math.sin(t * 0.8)) * (Y - 110);
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.moveTo(ix, iy); c.lineTo(ix + 9, iy + 12); c.lineTo(ix + 3, iy + 12); c.closePath();
+  c.fill();
+}
+function tasarimPaneli(c, G, Y, K, tohum, t) {
+  zemin(c, G, Y, '#18181d');
+  baslikCubugu(c, G, 'bileşenler ve renkler', '#f9a8d4');
+  const renkler = ['#a78bfa', '#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#0f172a'];
+  renkler.forEach((rk, i) => { c.fillStyle = rk; c.fillRect(14 + i * 34, 34, 26, 26); });
+  c.font = `9px ${TEK}`;
+  c.fillStyle = '#cbd5e1';
+  ['Button / Primary', 'Card / Elevated', 'Input / Default', 'Modal / Dialog'].forEach((ad, i) => {
+    const y = 80 + i * 22;
+    c.fillStyle = i === Math.floor(t) % 4 ? '#2a2540' : 'transparent';
+    c.fillRect(10, y - 9, G - 20, 18);
+    c.fillStyle = '#cbd5e1';
+    c.fillText(ad, 16, y + 3);
+  });
+}
+// Ağ topolojisi: düğümler ve akan paketler
+function agTopolojisi(c, G, Y, K, tohum, t) {
+  zemin(c, G, Y, '#06101c');
+  baslikCubugu(c, G, 'ağ topolojisi', '#7dd3fc');
+  const n = [[G / 2, 44], [G * 0.25, 100], [G * 0.75, 100], [G * 0.12, 160], [G * 0.38, 160], [G * 0.62, 160], [G * 0.88, 160]];
+  const kenar = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]];
+  c.strokeStyle = '#1e3a5f';
+  c.lineWidth = 2;
+  for (const [a, b] of kenar) { c.beginPath(); c.moveTo(...n[a]); c.lineTo(...n[b]); c.stroke(); }
+  kenar.forEach(([a, b], i) => {
+    const k = (t * 0.7 + i * 0.37 + tohum) % 1;
+    c.fillStyle = '#38bdf8';
+    c.fillRect(n[a][0] + (n[b][0] - n[a][0]) * k - 2, n[a][1] + (n[b][1] - n[a][1]) * k - 2, 4, 4);
+  });
+  n.forEach(([x, y], i) => { c.fillStyle = i ? '#a78bfa' : '#34d399'; c.fillRect(x - 12, y - 8, 24, 16); });
+}
 
 const zemin = (c, G, Y, renk = '#070a18') => { c.globalAlpha = 1; c.fillStyle = renk; c.fillRect(0, 0, G, Y); };
 function baslikCubugu(c, G, yazi, renk) {

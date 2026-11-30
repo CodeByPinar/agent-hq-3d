@@ -44,6 +44,12 @@ await arac('ajan_gorevlendir', { ajan: 'arastirmaci', baslik: 'Rakip fiyat anali
 await arac('ajan_durum_guncelle', { ajan: 'raporcu', durum: 'molada' });
 await arac('mesaj_gonder', { gonderen: 'kodcu', alici: 'yonetici', metin: 'Giriş hatasının kaynağını buldum; düzeltme testte.' });
 await arac('onay_iste', { tur: 'push', ozet: 'Giriş hatası düzeltmesini main dalına gönder', detay: 'git push origin main', isteyen: 'kodcu' });
+// Kampüs: departmanlarda çalışan ve molada olan ajanlar (ajan kayıtlı değilse atlanır)
+const kayitli = new Set(ajanlar.ajanlar.map((a) => a.id));
+for (const [ajan, baslik] of [['php-api', 'Ödeme API uç noktası'], ['soc', 'Gece alarmlarını triyaj et'], ['uiux', 'Kayıt akışı taslağı'], ['yapay-zeka', 'Destek sınıflandırma modelini değerlendir']]) {
+  if (kayitli.has(ajan)) await arac('ajan_gorevlendir', { ajan, baslik });
+}
+if (kayitli.has('cloud')) await arac('ajan_durum_guncelle', { ajan: 'cloud', durum: 'molada' });
 await mcp.close();
 
 const panel = spawn(process.execPath, [path.join(KOK, 'panel', 'sunucu.js')], { env: ENV, stdio: 'ignore' });
@@ -73,6 +79,7 @@ if (!/<\/head>\s*<body>/.test(html)) throw new Error('Panelde </head><body> bulu
 html = html.replace(/<\/head>\s*<body>/, '');
 html = html.replace(/<\/body>\s*<\/html>\s*$/i, '');
 degistir('import(`/moduller/${ad}.js`)', 'import(`./moduller/${ad}.js`)');
+degistir("from '/moduller/kampus-plan.js'", "from './moduller/kampus-plan.js'");
 degistir('`/varliklar/', '`./varliklar/', 3);
 degistir("'/varliklar/ortam.hdr'", "'./varliklar/ortam.hdr.wasm'");
 degistir("'/varliklar/ortam_sicak.hdr'", "'./varliklar/ortam_sicak.hdr.wasm'");

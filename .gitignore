@@ -9,7 +9,7 @@ panel/varliklar/
 yedek/
 
 # Çalışan ofisin kayıtları (onaylar, mesajlar, görevler, mesai durumu).
-# Ekip tanımı (agents.json) depoda kalır; klonlayan kişi aynı dokuz ajanla başlar.
+# Ekip tanımı (agents.json) depoda kalır; klonlayan kişi aynı 31 ajanla başlar (loftta 9, kampüste 22).
 data/*
 !data/agents.json
 

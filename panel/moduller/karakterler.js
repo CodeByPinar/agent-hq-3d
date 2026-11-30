@@ -537,7 +537,12 @@ export function aktorSistemiKur(K, o) {
   const r = K.rastgele(97);
   const katNo = (y) => sinirla(Math.round(y / KAT_Y), 0, katlar.length - 1);
   const yonV = (aci) => [Math.sin(aci), Math.cos(aci)];
-  const mer = yer.merdiven, zm = (mer.z0 + mer.z1) / 2;
+  // İki bina: loft ve kampüs. Bina, köprünün ortasına göre x konumundan anlaşılır; katlar arası her binanın kendi
+  // merdiveninden, binalar arası zemin kattaki köprüden geçilir.
+  const kp = yer.kampus && o.kampusVar ? yer.kampus : null;
+  const kampusta = (x) => !!kp && x > (yer.x1 + kp.x0) / 2;
+  const merdivenOf = (kampus) => (kampus ? kp.merdiven : yer.merdiven);
+  const katGorunur = o.katGorunur ?? ((kat) => katlar[kat].grup.visible);
 
   // --- Koltuklar ve duraklar ---
   const koltuklar = new Map();      // kimlik -> { x, y, z, ry, yuk, tabure, mekan, mod, sahip, yak: { x, z, cx, cz } }
@@ -605,6 +610,7 @@ export function aktorSistemiKur(K, o) {
     odaBilgisi.set(oda.ajanId, { oda, y, telefonYeri: new V3(tel[0], y + 0.795, tel[1]), masa: new V3(X, y + 1.0, Z), koltuk: new V3(koltuk[0], y + 1.2, koltuk[1]) });
   }
   const havuz = (mekan) => [...koltuklar.values()].filter((kt) => kt.mekan === mekan);
+  const kampusAjani = (id) => !!odaBilgisi.get(id)?.oda.kampus;
 
   // --- Eşyalar: telefon, fincan (buharlı), tabak ---
   const telefonGovde = K.yKutu(0.07, 0.008, 0.145, 0.004);
@@ -721,13 +727,15 @@ export function aktorSistemiKur(K, o) {
       a.plan = null;
       const digerleri = t.katilimcilar.filter((k) => k !== a.id);
       if (t.tur === 'toplantı') {
-        const kt = koltuklar.get(`toplanti:${t.katilimcilar.indexOf(a.id)}`);
+        // Katılımcıların hepsi kampüsteyse toplantı kampüsün konferans salonunda yapılır
+        const salon = havuz('konferans').length && t.katilimcilar.every(kampusAjani) ? 'konferans' : 'toplanti';
+        const kt = koltuklar.get(`${salon}:${t.katilimcilar.indexOf(a.id)}`);
         if (kt) {
           kt.sahip = a.id;
           const konusan = t.katilimcilar[Math.floor(simdi / 5.5) % t.katilimcilar.length];
           const hedefKisi = aktorler.get(konusan === a.id ? digerleri[Math.floor(simdi / 11) % Math.max(1, digerleri.length)] : konusan);
-          a.bak = hedefKisi?.hal === 'otur' ? hedefKisi.konum : mekanlar.toplanti?.bak ? new V3(...mekanlar.toplanti.bak) : null;
-          a.metin = `Toplantıda: ${t.konu}`;
+          a.bak = hedefKisi?.hal === 'otur' ? hedefKisi.konum : mekanlar[salon]?.bak ? new V3(...mekanlar[salon].bak) : null;
+          a.metin = salon === 'konferans' ? `Konferans salonunda toplantıda: ${t.konu}` : `Toplantıda: ${t.konu}`;
           a.yokNedeni = 'Toplantıda';
           return { tur: 'koltuk', id: kt.id, mod: konusan === a.id ? 'konus' : 'otur' };
         }
@@ -751,6 +759,21 @@ export function aktorSistemiKur(K, o) {
       const p = a.plan;
       a.yokNedeni = 'Molada';
       // Yemek: çatıdaki yemekhanenin büfesinden tabak alınır, yemekhanede yenir (yemekhane yoksa mutfak ve mola odası)
+      // Kampüs ajanı molasını kampüsün kafeteryasında (doluysa sosyal alanda) verir
+      if (kampusAjani(a.id) && havuz('kafeterya').length) {
+        if (p.asama === 'hazirla') {
+          const ad2 = p.secim === 'kahve' ? 'kampus-kahve' : p.secim === 'su' ? 'kampus-su' : 'kampus-bufe';
+          const durak = ayir(a, [duraklar.get(ad2), duraklar.get('kampus-kahve')].filter(Boolean));
+          a.metin = p.secim === 'kahve' ? 'Kafeteryada kahve alıyor' : p.secim === 'su' ? 'Kafeteryada su alıyor' : 'Kafeteryada tabağını alıyor';
+          if (durak) return { tur: 'durak', id: durak.id, mod: 'kahve' };
+          p.asama = 'otur';
+        }
+        if (!p.koltuk || koltuklar.get(p.koltuk)?.sahip !== a.id) p.koltuk = ayir(a, havuz('kafeterya'))?.id ?? ayir(a, havuz('sosyal'))?.id ?? null;
+        const yer2 = koltuklar.get(p.koltuk)?.mekan === 'sosyal' ? 'Sosyal alanda' : 'Kafeteryada';
+        a.metin = p.secim === 'kahve' ? `${yer2} kahve içiyor` : p.secim === 'su' ? `${yer2} su içiyor` : `${yer2} yemek yiyor`;
+        if (p.koltuk) return { tur: 'koltuk', id: p.koltuk, mod: Math.floor(simdi / 24 + a.sira) % 3 === 2 ? 'dinlen' : p.secim === 'yemek' ? 'ye' : 'ic' };
+        return masam(a, 'dinlen');
+      }
       const yemekhane = p.secim === 'yemek' && havuz('yemekhane').length > 0;
       if (p.asama === 'hazirla' && yemekhane && duraklar.get('bufe')) {
         const durak = ayir(a, [duraklar.get('bufe')]);
@@ -778,8 +801,11 @@ export function aktorSistemiKur(K, o) {
       if (simdi > p.bitis || !p.koltuk || koltuklar.get(p.koltuk)?.sahip !== a.id) {
         if (p.koltuk) bosalt(a, { tur: 'koltuk', id: p.koltuk });
         const zar = r();
-        const sira2 = zar < 0.35 ? ['gaming', 'kisbahcesi', 'yasam', 'mola'] : zar < 0.55 ? ['kisbahcesi', 'yemekhane', 'yasam', 'gaming']
-          : zar < 0.72 ? ['yasam', 'mola', 'gaming'] : zar < 0.86 ? ['yemekhane', 'mola', 'gaming'] : ['mola', 'gaming', 'yasam'];
+        // Kampüs ajanları çoğunlukla kampüsün sosyal alanında; arada loftun gaming odasına ya da kış bahçesine gider
+        const sira2 = kampusAjani(a.id)
+          ? (zar < 0.4 ? ['sosyal', 'kafeterya', 'resepsiyon'] : zar < 0.75 ? ['kafeterya', 'sosyal', 'resepsiyon'] : zar < 0.88 ? ['gaming', 'sosyal'] : ['kisbahcesi', 'kafeterya'])
+          : zar < 0.35 ? ['gaming', 'kisbahcesi', 'yasam', 'mola'] : zar < 0.55 ? ['kisbahcesi', 'yemekhane', 'yasam', 'gaming']
+            : zar < 0.72 ? ['yasam', 'mola', 'gaming'] : zar < 0.86 ? ['yemekhane', 'mola', 'gaming'] : ['mola', 'gaming', 'yasam'];
         p.koltuk = null;
         for (const m of sira2) { const kt = ayir(a, havuz(m)); if (kt) { p.koltuk = kt.id; break; } }
         p.bitis = simdi + 55 + r() * 80;
@@ -789,7 +815,7 @@ export function aktorSistemiKur(K, o) {
       a.yokNedeni = 'Mesai dışı';
       if (kt) {
         a.metin = kt.mekan === 'gaming' ? (kt.mod === 'oyun' ? 'Gaming odasında oyun oynuyor' : 'Gaming odasında dinleniyor')
-          : { mola: 'Mola odasında dinleniyor', kisbahcesi: 'Kış bahçesinde dinleniyor', yemekhane: 'Çatı terasında oturuyor' }[kt.mekan] ?? 'Yaşam alanında dinleniyor';
+          : { mola: 'Mola odasında dinleniyor', kisbahcesi: 'Kış bahçesinde dinleniyor', yemekhane: 'Çatı terasında oturuyor', sosyal: 'Kampüsün sosyal alanında dinleniyor', kafeterya: 'Kampüs kafeteryasında oturuyor', resepsiyon: 'Kampüs bekleme salonunda oturuyor' }[kt.mekan] ?? 'Yaşam alanında dinleniyor';
         return { tur: 'koltuk', id: kt.id, mod: kt.mod ?? (p.icecek ? 'ic' : 'dinlen') };
       }
       a.metin = 'Masasında dinleniyor';
@@ -840,20 +866,28 @@ export function aktorSistemiKur(K, o) {
     const hedefKat = katNo(hy), noktalar = [];
     let k = katNo(a.konum.y), cx = a.konum.x, cz = a.konum.z;
     const parca = (bx, bz) => gez.yol(k, cx, cz, bx, bz, engeller) ?? (engeller.length ? gez.yol(k, cx, cz, bx, bz) : null);
-    while (k !== hedefKat) {
-      const yukari = hedefKat > k, alt = yukari ? k : k - 1, z = zm + (yukari ? -SERIT : SERIT);
-      const altUc = [mer.xAlt + 0.55, z], ustUc = [mer.xUst - 0.62, z];
-      const giris = yukari ? altUc : ustUc, cikis = yukari ? ustUc : altUc;
-      const p = parca(giris[0], giris[1]);
-      if (!p) return false;
-      for (const [x, zz] of p) noktalar.push({ x, y: k * KAT_Y, z: zz });
-      const basamak = [{ x: mer.xAlt, y: alt * KAT_Y, z, m: true }, { x: mer.xUst, y: (alt + 1) * KAT_Y, z, m: true }];
-      noktalar.push(...(yukari ? basamak : basamak.reverse()));
-      k += yukari ? 1 : -1;
-      noktalar.push({ x: cikis[0], y: k * KAT_Y, z, m: true });
-      cx = cikis[0];
-      cz = cikis[1];
-    }
+    // Bir binanın merdiveniyle verilen kata çıkış ya da iniş
+    const kataGit = (kampus, hedef) => {
+      const mer = merdivenOf(kampus), zm = (mer.z0 + mer.z1) / 2;
+      while (k !== hedef) {
+        const yukari = hedef > k, alt = yukari ? k : k - 1, z = zm + (yukari ? -SERIT : SERIT);
+        const altUc = [mer.xAlt + 0.55, z], ustUc = [mer.xUst - 0.62, z];
+        const giris = yukari ? altUc : ustUc, cikis = yukari ? ustUc : altUc;
+        const p = parca(giris[0], giris[1]);
+        if (!p) return false;
+        for (const [x, zz] of p) noktalar.push({ x, y: k * KAT_Y, z: zz });
+        const basamak = [{ x: mer.xAlt, y: alt * KAT_Y, z, m: true }, { x: mer.xUst, y: (alt + 1) * KAT_Y, z, m: true }];
+        noktalar.push(...(yukari ? basamak : basamak.reverse()));
+        k += yukari ? 1 : -1;
+        noktalar.push({ x: cikis[0], y: k * KAT_Y, z, m: true });
+        cx = cikis[0];
+        cz = cikis[1];
+      }
+      return true;
+    };
+    const basBina = kampusta(cx), sonBina = kampusta(hx);
+    if (basBina === sonBina) { if (!kataGit(basBina, hedefKat)) return false; }
+    else if (!kataGit(basBina, 0) || !kataGit(sonBina, hedefKat)) return false;   // binalar zemin kattaki köprüyle bağlı
     const p = parca(hx, hz);
     if (!p) return false;
     for (const [x, zz] of p) noktalar.push({ x, y: k * KAT_Y, z: zz });
@@ -1006,7 +1040,7 @@ export function aktorSistemiKur(K, o) {
     // Telefon: aramada elde (kulakta), yoksa masada; çalarken ekranı yanıp söner
     const masada = a.hal === 'otur' && a.yer?.id === `masa:${a.id}`;
     const elde = (telefonda && !caliyor) || (caliyor && !masada);
-    e.telefon.visible = elde ? a.gorunur : !!bilgi && katlar[bilgi.oda.kat].grup.visible;
+    e.telefon.visible = elde ? a.gorunur : !!bilgi && katGorunur(bilgi.oda.kat, bilgi.masa.x);
     if (elde) {
       b.RightHand.getWorldPosition(elKonum);
       e.telefon.position.copy(elKonum).add(ileriV.set(0, 0.05, 0));
@@ -1045,7 +1079,7 @@ export function aktorSistemiKur(K, o) {
     const is = a.iskelet, durum = a.ajan?.durum;
     const kat = sinirla(Math.floor((a.konum.y + 0.9) / KAT_Y), 0, katlar.length - 1);
     a.varMi = durum !== 'devre dışı';
-    a.gorunur = a.varMi && katlar[kat].grup.visible;
+    a.gorunur = a.varMi && katGorunur(kat, a.konum.x);
     is.g.visible = a.gorunur;
     const arama = aramam(a.id);
     const caliyor = !!arama && arama.aranan === a.id && yas(arama.baslangic) < 3.2;
@@ -1155,7 +1189,9 @@ export function aktorSistemiKur(K, o) {
     konum: (id) => aktorler.get(id)?.konum.clone() ?? null,
     hepsi: () => [...aktorler.values()].map((a) => ({ id: a.id, hal: a.hal, yer: a.yer?.id ?? null, hedef: a.hedef.id, x: a.konum.x, y: a.konum.y, z: a.konum.z, duruyor: a.duruyor })),
     // --- Tanı (geliştirme ve otomatik testler) ---
-    koltuklar: () => [...koltuklar.values()].map((k) => ({ id: k.id, x: k.x, y: k.y, z: k.z, yak: k.yak, erisilir: gez.anaBos(katNo(k.y), k.yak.x, k.yak.z) })),
+    // erisilir: yaklaşma noktası ana bölgede; yakin: o nokta koltuğun dibinde (≤ 1,45 m). Yaklaşma noktası bulunamayıp
+    // 3 m'ye kadar uzaktaki bir boş hücreye (ör. cam bölmenin ötesindeki komşu oda) düştüyse yakin false olur.
+    koltuklar: () => [...koltuklar.values()].map((k) => ({ id: k.id, x: k.x, y: k.y, z: k.z, yak: k.yak, erisilir: gez.anaBos(katNo(k.y), k.yak.x, k.yak.z), yakin: Math.hypot(k.yak.x - k.x, k.yak.z - k.z) <= 1.45 })),
     duraklar: () => [...duraklar.values()].map((d) => ({ id: d.id, x: d.x, y: d.y, z: d.z, erisilir: gez.anaBos(katNo(d.y), d.x, d.z) })),
     // Karakteri belirli bir koltuğa ya da durağa gönderir (null: gerçek duruma döner)
     zorla(id, hedef) {

@@ -7,8 +7,8 @@ Kişisel AI ajan ofisinin merkezi: mesai, ajan ve görev kayıtlarını tutar, d
 Gereksinim: Git, Node.js 18 veya üstü ve Claude Code. Windows ve macOS için adım adım kurulum (Git, Node.js ve Claude Code kurulumu dahil) proje sitesinin Kurulum bölümündedir.
 
 ```bash
-git clone https://github.com/CodeByPinar/sanal-ofis-mcp.git
-cd sanal-ofis-mcp
+git clone https://github.com/CodeByPinar/agent-hq-3d.git
+cd agent-hq-3d
 npm install
 npm run check     # node --check index.js
 npm test          # uçtan uca testler (geçici dizinde çalışır, gerçek veriye dokunmaz)
@@ -38,10 +38,11 @@ Durumu Claude Code içinde `/mcp` komutuyla görebilirsiniz.
 
 Onay kapısı `.claude/settings.json` içindeki hook ile çalışır. Hook'un etkin olduğunu `/hooks` komutuyla doğrulayın; ayar dosyası oturum açıkken eklendiyse Claude Code'u yeniden başlatın.
 
-## PINAR HQ paneli (iki katlı 3B loft ve çatı terası)
+## PINAR HQ paneli (iki katlı 3B loft, çatı terası ve üç katlı kampüs)
 
 ```bash
 npm run varliklar # 3B modelleri ve dokuları indirir (ilk kurulumda bir kez, ~92 MB)
+npm run kampus    # depo 31 ajanla gelir; bu komut yalnızca eksik kampüs ajanlarını geri ekler
 npm run panel     # http://localhost:3333
 ```
 
@@ -67,6 +68,22 @@ Three.js ile çizilen etkileşimli ofis. `panel/sunucu.js` MCP sunucusuyla aynı
 - **Mola odası ve mutfak:** mauve kadife kanepe, iki lila tub koltuk, mermer sehpa (ortanca, mumlar), yün halı, sarmaşıklı ceviz ayırıcı, kedinin bukle minderi. Mutfakta krem lake dolaplar, mermer tezgâh, pirinç kulplar, kavanozlu ceviz raf, retro krem buzdolabı, ceviz bar adası ve pirinç kubbe sarkıtlar bulunur.
 - **Kış bahçesi (çatı):** siyah çelik çerçeveli, beşik cam çatılı sera. Terakota zemin, ortada iki kademeli travertin çeşme, köşelerde terakota saksılarda zeytin ağaçları, corten bitki tarhları, tavandan sarkan sarmaşıklar ve ışık zincirleri; adaçayı kadife okuma köşesi ve ceviz bank.
 - **Yemekhane (çatı):** tik ahşap terasta ceviz pergola ve pirinç kubbe sarkıtlar. Ceviz çıtalı duvar önünde büfe (sıcak yemekler, meyve kâsesi, ekmek sepeti, tabaklar, kahve semaveri), 8 kişilik ortak masa, iki mermer bistro masası, manzaraya dönük teras barı. Molada yemek seçen ajan büfeden tabağını alıp burada yer; mesai dışında ajanlar kış bahçesinde de dinlenir.
+### Kampüs (üç katlı kurumsal bina)
+
+Loftun sağındaki ikiz kulenin tepesinde, loftla aynı kat seviyelerinde üç katlı teknoloji binası (`moduller/kampus.js`, kat planı `moduller/kampus-plan.js`). Zemin katta loftun lobisinden cam bir gökyüzü köprüsüyle girilir. Arka ve sağ cephe cam giydirme, ön kenar kesittir. Ofis ve laboratuvarların koridor duvarı cam, servis ve teknik odalarınki sıvadır.
+
+| Kat | Odalar |
+|-----|--------|
+| 1. Kat | Resepsiyon ve bekleme salonu (ana giriş, kartlı turnikeler), CEO / Genel Müdür odası, yönetim kurulu odası, yönetici ofisleri, insan kaynakları, finans ve muhasebe, hukuk, 20 koltuklu konferans salonu, mutfak ve kafeterya, sosyal dinlenme alanı |
+| 2. Kat | Backend, Frontend, Full Stack, Mobile, UI/UX Studio, QA & Test Lab, DevOps & Cloud, Cyber Security, Network & System Administration, IT Support, Project Management, iki küçük toplantı odası, sessiz çalışma kabinleri, telefon kabinleri |
+| 3. Kat | Ana sunucu odası (iki sıra raf, soğuk koridor, hassas klima, gazlı söndürme), network odası (iki ISS sonlandırması), Security SOC, Penetration Testing Lab, Virtualization Lab, Network Lab, Hardware Lab, Ar-Ge, AI Laboratuvarı, Veri Analitiği, yedekleme odası, UPS ve elektrik odası, teknik depo, eğitim ve seminer salonu |
+| Her katta | Yangın merdiveni (karakterler katlar arasında bunu kullanır), iki asansör, elektrik dağıtım panosu, kat network kabineti (IDF), kadın, erkek ve engelli WC, klima ve mekanik oda, temizlik ve malzeme odası, acil çıkış yönlendirmeleri, güvenlik kameraları, kartlı geçiş okuyucuları |
+| Teknik avlu | Sağ cephenin dışında jeneratör konteyneri, soğutma grupları ve yakıt tankı |
+
+- **Kampüs ajanları:** `calisma_alani: "kampus"` olan ajanlar departmanlarının odasındaki masada çalışır (`departman` alanı; ekip lideri önce oturur). Masa, ekranlar, durum ışığı ve isim panosu loft odalarıyla aynı şekilde çalışır. Molada kampüsün kafeteryasına, mesai dışında sosyal alana giderler; arada köprüden geçip loftun gaming odasına ya da çatısına çıkarlar. Katılımcıların hepsi kampüsteyse toplantı kampüsün konferans salonunda yapılır.
+- **Canlı panolar:** SOC video duvarı ve sunucu odası panosu gerçek panel verisini (ajan durumları, aktif görevler, bekleyen onaylar) gösterir. Ölçülemeyen değerler uydurulmaz. Sıcaklık ve nem için "sensör bağlı değil" yazar; altyapı panosu ve raf ışıkları temsilî olarak işaretlidir.
+- **Görünüm:** kat çubuğunda *Genel* (iki bina), *Loft* ve *Kampüs* seçilir. Kampüste *1. Kat*, *2. Kat*, *3. Kat* düğmeleri vardır. *Odalar* listesi kampüsün odalarını katlara göre gruplar; bir departman seçilince kamera o kata ve odaya yaklaşır, panelde departmanın ekibi görünür. Yazılımsal çizimde ve mobilde sahne loftla açılır.
+
 - **Kontrol Merkezi:** alt katta, füme cam bölme ve kartlı sürgü kapıyla lobiden ayrılan kapalı operasyon odası. Akustik duvarda beş panelli video duvarı (canlı ofis verisi, sistem sağlığı, operasyon özeti: bekleyen onay, aktif görev, konsollardaki ajanlar), iki sıra halinde altı konsol istasyonu, sunucu dolapları. Çalışma yeri Kontrol Merkezi olan ajanlar (`calisma_alani: "kontrol-merkezi"`) oda almaz, buradaki konsollarda çalışır; durum ışığı, ekranlar ve holografik panoları odalardaki gibi çalışır.
 
 ### Kullanım
@@ -150,6 +167,8 @@ Sahne `panel/index.html` içinde kurulur; loftun parçaları `panel/moduller/` a
 | `mimari.js` | Yerleşim hesabı, katlar, döşemeler, cepheler, galeri boşluğu, balkon korkulukları, merdiven, kolonlar |
 | `cati.js` | Çatı katı: kış bahçesi ve yemekhane |
 | `odadekor.js` | Ajan odalarının role özgü donanımı |
+| `kampus-plan.js` | Kampüsün kat planı ve departman listesi (sunucu da ajan kaydını bununla doğrular) |
+| `kampus.js` | Kampüs binası: kabuk, çekirdek, köprü, teknik avlu, departman odaları, canlı SOC ve sunucu panoları |
 | `yonetici.js` | Genel Yönetici odası |
 | `kedi.js` | Kedi modeli, animasyon klipleri (AnimationMixer) ve dolaşma davranışı |
 | `toplanti.js`, `gaming.js`, `mola.js` | Toplantı odası, gaming odası, mola odası ve mutfak |

@@ -26,14 +26,18 @@ function zarf(n) {
   return alt.concat(ust);
 }
 
-export function gezinmeKur(K, { yer, katlar, kok }) {
+// ekKatlar: aynı kat seviyelerindeki ikinci binanın (kampüs) kat grupları. Izgara iki binayı ve köprüyü kapsar.
+export function gezinmeKur(K, { yer, katlar, kok, ekKatlar = [] }) {
   const { THREE, V3 } = K;
-  const x0 = yer.x0 - 0.3, z0 = yer.zArka - 0.3;
-  const G = Math.ceil((yer.x1 - yer.x0 + 0.6) / H), D = Math.ceil((yer.zOn - yer.zArka + 0.6) / H);
+  const kp = yer.kampus && ekKatlar.length ? yer.kampus : null;
+  const bx1 = kp ? Math.max(yer.x1, kp.x1) : yer.x1, bz0 = kp ? Math.min(yer.zArka, kp.z0) : yer.zArka, bz1 = kp ? Math.max(yer.zOn, kp.z1) : yer.zOn;
+  const x0 = yer.x0 - 0.3, z0 = bz0 - 0.3;
+  const G = Math.ceil((bx1 - yer.x0 + 0.6) / H), D = Math.ceil((bz1 - bz0 + 0.6) / H);
   const N = G * D;
   const ix = (x) => Math.floor((x - x0) / H), iz = (z) => Math.floor((z - z0) / H);
   const mx = (i) => x0 + (i + 0.5) * H, mz = (j) => z0 + (j + 0.5) * H;
-  const izgara = katlar.map(() => ({ dolu: new Uint8Array(N).fill(1), ceza: new Uint8Array(N), ana: new Uint8Array(N) }));
+  const katSayisi = Math.max(katlar.length, kp ? Math.min(kp.katSayisi, ekKatlar.length) : 0);
+  const izgara = Array.from({ length: katSayisi }, () => ({ dolu: new Uint8Array(N).fill(1), ceza: new Uint8Array(N), ana: new Uint8Array(N) }));
 
   // --- Yürünebilir alanlar: döşemesi olan yerler ---
   function ac(f, xa, xb, za, zb) {
@@ -42,8 +46,23 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
       for (let i = Math.max(0, ix(xa) + 1); i <= Math.min(G - 1, ix(xb) - 1); i++) d[j * G + i] = 0;
     }
   }
+  function kapat(f, xa, xb, za, zb) {
+    const d = izgara[f].dolu;
+    for (let j = Math.max(0, iz(za)); j <= Math.min(D - 1, iz(zb)); j++) {
+      for (let i = Math.max(0, ix(xa)); i <= Math.min(G - 1, ix(xb)); i++) d[j * G + i] = 1;
+    }
+  }
   const mer = yer.merdiven;
   ac(0, yer.x0 + 0.05, yer.x1 - 0.25, yer.zArka + 0.05, yer.zOn - 0.25);          // alt kat: ön ve sağ kenar kesittir
+  if (kp) {
+    // Kampüs katları; merdiven kolunun izi her katta kapalıdır (kollar 'm' noktalarıyla yürünür, sahanlıklar açık)
+    const km = kp.merdiven;
+    for (let f = 0; f < Math.min(kp.katSayisi, katSayisi); f++) {
+      ac(f, kp.x0 + 0.05, kp.x1 - 0.1, kp.z0 + 0.05, kp.z1 - 0.25);
+      kapat(f, km.xUst, km.xAlt, km.z0 - 0.08, km.z1 + 0.08);
+    }
+    ac(0, yer.x1 - 0.6, kp.x0 + 0.6, kp.kopru.z0, kp.kopru.z1);                   // gökyüzü köprüsü
+  }
   for (let f = 1; f < katlar.length; f++) {
     if (yer.cati && f === yer.cati.kat) ac(f, yer.cati.x0 + 0.05, yer.cati.x1 - 0.25, yer.cati.z0 + 0.05, yer.cati.z1 + 0.2);   // çatı terası
     else ac(f, yer.x0 + 0.05, yer.x1 - 0.25, yer.zArka + 0.05, yer.zKenar + 0.2);  // asma kat döşemesi (kenarı korkuluk kapatır)
@@ -98,7 +117,7 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
         return;
       }
     }
-    for (let f = 0; f < katlar.length; f++) {
+    for (let f = 0; f < katSayisi; f++) {
       const taban = f * KAT_Y;
       if (yb < taban + ALT || ya > taban + UST) continue;
       izIsaretle(f, kose.map((k) => [k.x, k.z]));
@@ -107,7 +126,7 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
 
   const gecilir = (o) => { for (let n = o; n; n = n.parent) if (n.userData.gecilir) return true; return false; };
   kok.updateMatrixWorld(true);
-  for (const kat of katlar) kat.grup.traverse((o) => {
+  for (const kat of [...katlar, ...ekKatlar]) kat.grup.traverse((o) => {
     if (!o.isMesh || !o.visible || !o.geometry || gecilir(o)) return;
     const mat = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!mat || mat === K.mal.sec || mat.blending === THREE.AdditiveBlending) return;
@@ -123,9 +142,13 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
   });
 
   // --- Bağlı bölgeler ve kenar cezası ---
+  // Her katın bölgeleri etiketlenir; merdiven sahanlıkları katları birbirine bağlar. Ana bölge: alt katın en büyük
+  // bölgesine (lobi) merdivenlerle bağlı olan bütün bölgeler (iki binanın katları ayrı ayrı bölgedir).
   const kuyruk = new Int32Array(N);
+  const etiketler = [], buyukler = [];
   for (const g of izgara) {
     const etiket = new Int32Array(N);
+    etiketler.push(etiket);
     let enBuyuk = 0, enBuyukAdet = 0, sira = 0;
     for (let s = 0; s < N; s++) {
       if (g.dolu[s] || etiket[s]) continue;
@@ -145,8 +168,41 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
       }
       if (adet > enBuyukAdet) { enBuyukAdet = adet; enBuyuk = sira; }
     }
+    buyukler.push(enBuyuk);
+  }
+  const ebeveyn = new Map();
+  const bul = (a) => { while (ebeveyn.has(a) && ebeveyn.get(a) !== a) a = ebeveyn.get(a); return a; };
+  const birlestir = (a, b) => { const p = bul(a), q = bul(b); if (p !== q) ebeveyn.set(p, q); };
+  // Sahanlık noktasının çevresindeki (1,6 m) bölgeler: yol bulucu da hedefi en yakın ana hücreye taşıdığı için
+  // sahanlıkta kalan küçük cepler (korkuluk ve kolon arasında) yanındaki balkonla birlikte sayılır
+  const yakinEtiketler = (f, x, z, R = 1.6) => {
+    const ci = ix(x), cj = iz(z), r = Math.ceil(R / H), sonuc = new Set();
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      const i = ci + di, j = cj + dj;
+      if (i < 0 || j < 0 || i >= G || j >= D || di * di + dj * dj > r * r) continue;
+      const e = etiketler[f][j * G + i];
+      if (e) sonuc.add(`${f}:${e}`);
+    }
+    return [...sonuc];
+  };
+  const merdivenler = [{ m: mer, ust: katlar.length - 1 }, ...(kp ? [{ m: kp.merdiven, ust: Math.min(kp.katSayisi, katSayisi) - 1 }] : [])];
+  for (const { m, ust } of merdivenler) {
+    const zz = (m.z0 + m.z1) / 2;
+    for (let f = 0; f < ust; f++) {
+      const hepsi = [...yakinEtiketler(f, m.xAlt + 0.55, zz), ...yakinEtiketler(f + 1, m.xUst - 0.62, zz)];
+      for (let n = 1; n < hepsi.length; n++) birlestir(hepsi[0], hepsi[n]);
+    }
+  }
+  const anaKok = bul(`0:${buyukler[0]}`);
+  izgara.forEach((g, f) => {
+    const etiket = etiketler[f];
+    const anaMi = new Map();
     for (let s = 0; s < N; s++) {
-      g.ana[s] = etiket[s] === enBuyuk ? 1 : 0;
+      const e = etiket[s];
+      if (!e) { g.ana[s] = 0; } else {
+        if (!anaMi.has(e)) anaMi.set(e, bul(`${f}:${e}`) === anaKok || (f > 0 && e === buyukler[f] && !kp));
+        g.ana[s] = anaMi.get(e) ? 1 : 0;
+      }
       if (g.dolu[s]) continue;
       // Engele bitişik hücreler pahalıdır: yollar duvar ve eşya diplerine yapışmaz
       const i = s % G, j = (s - i) / G;
@@ -157,7 +213,7 @@ export function gezinmeKur(K, { yer, katlar, kok }) {
       }
       g.ceza[s] = yakin === 1 ? 4 : yakin === 2 ? 1 : 0;
     }
-  }
+  });
 
   const icinde = (i, j) => i >= 0 && j >= 0 && i < G && j < D;
   const bos = (f, x, z) => { const i = ix(x), j = iz(z); return icinde(i, j) && !izgara[f].dolu[j * G + i]; };

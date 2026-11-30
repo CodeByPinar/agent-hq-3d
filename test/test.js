@@ -137,6 +137,64 @@ test('ajan_ekle: çalışma yeri varsayılan oda, kontrol merkezi seçilebilir',
   await hatali('ajan_ekle', { id: 'yanlis-yer', ad: 'Yanlış', gorev: 'Geçersiz yer denemesi', calisma_alani: 'bodrum' });
   await basarili('ajan_sil', { ajan: 'nobetci' }, /kaldırıldı/);
 });
+test('ajan_ekle: kampüs ajanı departmanına yerleşir; departman ve ad kuralları denetlenir', async () => {
+  await basarili('ajan_ekle', { id: 'php-deneme', ad: 'Atlas', unvan: 'Backend Ekip Lideri', gorev: 'API geliştirme denemesi', calisma_alani: 'kampus', departman: 'backend', ekip_rolu: 'lider', karakter: 'erkek' }, /kampüs, Backend Development/);
+  const a = veri('agents.json').ajanlar.find((x) => x.id === 'php-deneme');
+  assert.deepEqual([a.calisma_alani, a.departman, a.ekip_rolu], ['kampus', 'backend', 'lider']);
+  await basarili('ajanlari_listele', {}, /php-deneme \[boşta\] \{kampüs: Backend Development, ekip lideri\} — API geliştirme denemesi · Atlas/);
+  // Departmansız kampüs ajanı, kampüs dışında departman ve geçersiz departman reddedilir
+  await hatali('ajan_ekle', { id: 'depsiz', ad: 'Depsiz Ajan', gorev: 'Departman denemesi', calisma_alani: 'kampus' }, /departman gerekli/);
+  await hatali('ajan_ekle', { id: 'odada', ad: 'Odada Ajan', gorev: 'Departman denemesi', departman: 'qa' }, /yalnızca/);
+  await hatali('ajan_ekle', { id: 'yanlis-dep', ad: 'Yanlış Dep', gorev: 'Departman denemesi', calisma_alani: 'kampus', departman: 'bodrum' });
+  // Ad çakışması: tek kelimelik ad mevcut bir ajanın ilk adıyla çakışırsa yeni ajan eklenmez
+  await hatali('ajan_ekle', { id: 'atlas-2', ad: 'Atlas', gorev: 'Aynı ad denemesi', calisma_alani: 'kampus', departman: 'qa' }, /çakışıyor/);
+  await hatali('ajan_ekle', { id: 'kodcu-2', ad: 'Kodcu', gorev: 'Aynı ad denemesi' }, /çakışıyor/);
+  await hatali('ajan_ekle', { id: 'atlas-3', ad: 'ATLAS', gorev: 'Büyük harf denemesi' }, /çakışıyor/);
+  // Departman kapasitesi: Mobile Development'ta tek masa var
+  await basarili('ajan_ekle', { id: 'mobil-1', ad: 'Lina Deneme', gorev: 'Mobil uygulama denemesi', calisma_alani: 'kampus', departman: 'mobil' });
+  await hatali('ajan_ekle', { id: 'mobil-2', ad: 'Ikinci Mobil', gorev: 'Mobil uygulama denemesi', calisma_alani: 'kampus', departman: 'mobil' }, /dolu: odada 1 masa var/);
+  await basarili('ajan_sil', { ajan: 'mobil-1' }, /kaldırıldı/);
+  await basarili('ajan_sil', { ajan: 'php-deneme' }, /kaldırıldı/);
+});
+test('kampüs kadrosu: 22 ajan eklenir, tekrar çalıştırınca eklenmez, mevcut ajanlar değişmez', () => {
+  const kopya = fs.mkdtempSync(path.join(os.tmpdir(), 'sanal-ofis-kampus-'));
+  try {
+    const env = { ...ENV, SANAL_OFIS_DATA_DIR: path.join(kopya, 'data'), SANAL_OFIS_YEDEK_DIR: path.join(kopya, 'yedek') };
+    fs.cpSync(DATA, path.join(kopya, 'data'), { recursive: true });
+    // Gerçek ofisin dokuz ajanı (kampüs dışı) tohum veri olur: adların gerçek kadroyla çakışmadığı sınanır
+    const gercek = JSON.parse(fs.readFileSync(path.join(KOK, 'data', 'agents.json'), 'utf8')).ajanlar.filter((x) => x.calisma_alani !== 'kampus');
+    assert.ok(gercek.some((x) => x.ad === 'Deniz Kaya'), 'tohum veride Deniz Kaya olmalı');
+    fs.writeFileSync(path.join(kopya, 'data', 'agents.json'), JSON.stringify({ ajanlar: gercek }, null, 2));
+    const once = gercek;
+    const calistir = (...ek) => spawnSync(process.execPath, [path.join(KOK, 'scripts', 'kampus-ajanlari.mjs'), ...ek], { env, encoding: 'utf8' });
+    const deneme = calistir('--deneme');
+    assert.match(deneme.stdout, /Deneme: 22 ajan eklenecek/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(kopya, 'data', 'agents.json'), 'utf8')).ajanlar, once, 'deneme modu yazmaz');
+    const ilk = calistir();
+    assert.equal(ilk.status, 0, ilk.stdout + ilk.stderr);
+    assert.match(ilk.stdout, /22 ajan eklendi, 0 zaten kayıtlı/);
+    assert.ok(fs.readdirSync(path.join(kopya, 'yedek')).some((f) => /^agents\.json\.\d{8}-\d{4}/.test(f)), 'yazmadan önce agents.json yedeklenir');
+    const ikinci = calistir();
+    assert.match(ikinci.stdout, /0 ajan eklendi, 22 zaten kayıtlı/);
+    const sonra = JSON.parse(fs.readFileSync(path.join(kopya, 'data', 'agents.json'), 'utf8')).ajanlar;
+    assert.equal(sonra.length, once.length + 22);
+    assert.deepEqual(sonra.slice(0, once.length), once, 'mevcut ajan kayıtları değişmemeli');
+    const kampus = sonra.filter((x) => x.calisma_alani === 'kampus');
+    assert.equal(new Set(kampus.map((x) => x.id)).size, 22);
+    assert.equal(new Set(sonra.map((x) => x.ad)).size, sonra.length, 'adlar benzersiz olmalı');
+    assert.ok(kampus.every((x) => x.departman && x.gorev && x.unvan), 'her kampüs ajanının departmanı, görevi ve unvanı olmalı');
+    assert.equal(kampus.find((x) => x.id === 'cloud').ad, 'Bulut', '"Deniz" mevcut Deniz Kaya ile çakıştığı için bulut ajanının adı farklı');
+    // Çakışan ad deneme modunda da yakalanır ve hiçbir şey yazılmaz
+    const cakisan = JSON.parse(fs.readFileSync(path.join(kopya, 'data', 'agents.json'), 'utf8'));
+    cakisan.ajanlar = cakisan.ajanlar.filter((x) => x.id !== 'php-api').concat([{ ...cakisan.ajanlar[0], id: 'baska-atlas', ad: 'atlas' }]);
+    fs.writeFileSync(path.join(kopya, 'data', 'agents.json'), JSON.stringify(cakisan, null, 2));
+    const red = calistir('--deneme');
+    assert.equal(red.status, 1);
+    assert.match(red.stdout, /php-api: "Atlas" adı baska-atlas \(atlas\) ile çakışıyor/);
+  } finally {
+    fs.rmSync(kopya, { recursive: true, force: true });
+  }
+});
 test('ajan_ekle: çakışan kimlik', () => hatali('ajan_ekle', { id: 'kodcu', ad: 'Kodcu 2', gorev: 'Yedek kodcu ajanı' }, /zaten var/));
 test('ajan_ekle geçersiz kimlik (Zod)', () => hatali('ajan_ekle', { id: 'Büyük Harf', ad: 'X Ajan', gorev: 'Deneme ajanı' }));
 test('ajan_sil: aktif görevi olan ajan silinemez', () => hatali('ajan_sil', { ajan: 'tasarimci' }, /aktif görev var/));
@@ -269,7 +327,7 @@ test('mesai biterken aktif görev uyarısı', async () => {
 });
 
 // --- Analiz, inceleme, yedek ---
-test('proje_analiz ofis kökünü özetler', () => basarili('proje_analiz', {}, /sanal-ofis-mcp@1\.0\.0[\s\S]*README/));
+test('proje_analiz ofis kökünü özetler', () => basarili('proje_analiz', {}, /agent-hq-3d@1\.0\.0[\s\S]*README/));
 test('proje_analiz: olmayan klasör', () => hatali('proje_analiz', { klasor: 'yok-boyle-klasor' }, /bulunamadı/));
 test('kod_incele sorunlu dosyada bulgu verir, anahtarı sızdırmaz', async () => {
   const dosya = path.join(GECICI, 'ornek.js');

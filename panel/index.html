@@ -294,6 +294,9 @@
   .kat-cubugu button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
   .kat-dugmeleri button.secili { color: #0a0d1f; background: linear-gradient(135deg, #5cc8ff, #a66bff); box-shadow: 0 4px 16px rgba(124, 92, 255, 0.45); }
   .kat-cubugu .oda-dugme { border-left: 1px solid var(--line); border-radius: 0 10px 10px 0; margin-left: 2px; }
+  .bina-dugmeleri { display: flex; gap: 2px; padding-right: 4px; margin-right: 2px; border-right: 1px solid var(--line); }
+  .bina-dugmeleri button.secili { color: var(--text); background: rgba(124, 92, 255, 0.24); box-shadow: inset 0 0 0 1px rgba(166, 107, 255, 0.6); }
+  .oda-liste .grup-baslik { padding: 9px 10px 3px; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .oda-liste {
     position: absolute; right: 0; bottom: calc(100% + 10px); width: 250px; padding: 6px; border-radius: 14px; display: grid; gap: 1px;
     border: 1px solid rgba(150, 160, 255, 0.22); background: linear-gradient(180deg, rgba(17, 22, 54, 0.97), rgba(10, 13, 34, 0.97));
@@ -389,7 +392,8 @@
     .detay-bas { position: relative; padding-top: 20px; }
     .lejant { left: 8px; bottom: 8px; font-size: 11px; gap: 4px 10px; padding: 6px 10px; }
     body.panel-acik .lejant, body.panel-acik .kat-cubugu { display: none; }
-    .kat-cubugu { left: 50%; right: auto; transform: translateX(-50%); bottom: 62px; max-width: calc(100vw - 16px); }
+    .kat-cubugu { left: 50%; right: auto; transform: translateX(-50%); bottom: 62px; max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; }
+    .bina-dugmeleri { border-right: 0; }
     .kat-cubugu button { padding: 7px 10px; font-size: 12.5px; }
     .oda-liste { width: min(250px, calc(100vw - 32px)); }
     .mesai-cip { margin-left: 5px; padding: 1px 6px; font-size: 10.5px; }
@@ -497,6 +501,7 @@
 
 <div class="lejant cam" id="lejant"></div>
 <div class="kat-cubugu cam" id="katCubugu">
+  <div class="bina-dugmeleri" id="binaDugmeleri" role="group" aria-label="Bina"></div>
   <div class="kat-dugmeleri" id="katDugmeleri" role="group" aria-label="Kat görünümü"></div>
   <button class="oda-dugme" id="odaDugme" type="button" aria-expanded="false" aria-controls="odaListe">Odalar ▾</button>
   <div class="oda-liste" id="odaListe" inert></div>
@@ -510,6 +515,7 @@
 } }
 </script>
 <script type="module">
+import { KAMPUS_KATLARI, KAMPUS_KAT_ADLARI, ODA_ACIKLAMALARI, DEPARTMANLAR } from '/moduller/kampus-plan.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -561,7 +567,9 @@ async function gonder(yol, govde, dugme, yontem = 'POST') {
 // ---------- Canlı bağlantı (SSE) ----------
 let kaynak = null;
 let bekleme = 1000;
+let baglantiCanli = false, sonVeriAn = null;
 function baglantiDurumu(sinif, yazi) {
+  baglantiCanli = sinif === 'canli';
   const el = $('baglanti');
   el.className = `baglanti ${sinif}`;
   el.querySelector('b').textContent = yazi;
@@ -591,6 +599,7 @@ function baglan() {
 // ---------- Arayüz güncelleme ----------
 function uygula(yeni) {
   durum = yeni;
+  sonVeriAn = new Date();
   headerGuncelle(yeni);
 
   if (seciliId && !yeni.ajanlar.some((a) => a.id === seciliId)) paneliKapat();
@@ -918,6 +927,18 @@ const MEKAN = {
   },
 };
 
+// Kampüs odası: kat planındaki tanım (çekirdek odaların kimliği kat numarasıyla biter: wc-2)
+function kampusMekani(id) {
+  for (const [k, kat] of KAMPUS_KATLARI.entries()) for (const o of kat.odalar) {
+    if (o.cekirdek ? id !== `${o.id}-${k + 1}` : id !== o.id) continue;
+    const [aciklama, ozellikler] = ODA_ACIKLAMALARI[o.id] ?? [o.ad, []];
+    const renk = o.guvenli ? 'linear-gradient(135deg,#f87171,#8b5cf6)' : o.ajan ? 'linear-gradient(135deg,#38bdf8,#818cf8)' : 'linear-gradient(135deg,#b593e8,#f6c47a)';
+    const kapasite = DEPARTMANLAR.find((d) => d.id === o.id)?.kapasite;
+    return { harf: o.ad[0], renk, ad: o.ad, kat: `Kampüs · ${kat.ad}`, aciklama, ozellikler: kapasite ? [...ozellikler, `Masa kapasitesi: ${kapasite}`] : ozellikler, departman: o.ajan ? o.id : null, guvenli: o.guvenli };
+  }
+  return null;
+}
+
 function mekanIcerigi() {
   const m = seciliMekan;
   const yon = durum.ofis?.yonetici ?? { ad: 'Pınar Topuz', unvan: 'Genel Yönetici', github: 'CodeByPinar' };
@@ -1046,7 +1067,7 @@ function mekanIcerigi() {
   }
 
   if (m === 'yeniAjan') {
-    return `${panelBasi('+', 'linear-gradient(135deg,#5cc8ff,#a66bff)', 'Yeni Ajan', 'Üst katta odası otomatik hazırlanır')}
+    return `${panelBasi('+', 'linear-gradient(135deg,#5cc8ff,#a66bff)', 'Yeni Ajan', 'Odası ya da masası otomatik hazırlanır')}
     <div class="detay-govde">
       <form class="form" id="ajanForm" autocomplete="off">
         <input id="aAd" placeholder="Ad soyad (ör. Ekin Aydın)" aria-label="Ajan adı" minlength="2" maxlength="60" required>
@@ -1055,19 +1076,23 @@ function mekanIcerigi() {
         <input id="aGorev" placeholder="Görev tanımı" aria-label="Görev tanımı" minlength="5" maxlength="300" required>
         <input id="aYetenek" placeholder="Yetenekler (virgülle ayırın)" aria-label="Yetenekler" maxlength="300">
         <select id="aKarakter" aria-label="Karakter"><option value="kadin">Karakter: kadın</option><option value="erkek">Karakter: erkek</option><option value="android">Karakter: android</option></select>
-        <select id="aAlan" aria-label="Çalışma yeri"><option value="oda">Çalışma yeri: kendi odası</option><option value="kontrol-merkezi">Çalışma yeri: Kontrol Merkezi konsolu</option></select>
+        <select id="aAlan" aria-label="Çalışma yeri"><option value="oda">Çalışma yeri: loftta kendi odası</option><option value="kontrol-merkezi">Çalışma yeri: Kontrol Merkezi konsolu</option><option value="kampus">Çalışma yeri: kampüs departmanı</option></select>
+        <select id="aDepartman" aria-label="Departman" hidden>${KAMPUS_KATLARI.map((k) => `<optgroup label="Kampüs · ${esc(k.ad)}">${k.odalar.filter((o) => o.ajan).map((o) => `<option value="${esc(o.id)}">${esc(o.ad)}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select id="aEkipRolu" aria-label="Ekip rolü" hidden><option value="uzman">Ekip rolü: uzman</option><option value="lider">Ekip rolü: ekip lideri</option></select>
         <button class="dugme ana" type="submit">Ajanı ekle</button>
         <p class="not">Kimlik küçük harf, rakam ve tireden oluşur. Bir kattaki sekiz oda dolunca yeni çalışma katı eklenir.</p>
       </form>
     </div>`;
   }
 
-  const b = MEKAN[m];
+  const b = MEKAN[m] ?? kampusMekani(m);
   if (!b) return '';
   let ek = '';
   if (m === 'toplanti') {
-    const aktif = durum.ajanlar.filter((a) => a.aktif_gorev);
     const surenT = durum.iletisim?.toplantilar.find((t) => t.tur === 'toplantı');
+    // Katılımcılar ve gündem yalnızca sürmekte olan toplantının davetlilerini gösterir
+    const katilan = surenT ? durum.ajanlar.filter((a) => surenT.katilimcilar.includes(a.id)) : [];
+    const aktif = (surenT ? katilan : durum.ajanlar).filter((a) => a.aktif_gorev);
     ek = `
       <section class="bolum">
         <h3>Toplantı</h3>
@@ -1081,7 +1106,8 @@ function mekanIcerigi() {
       </section>
       <section class="bolum">
         <h3>Katılımcılar</h3>
-        <div class="liste">${ajanSatiri({ id: '', ad: yon.ad, durum: acik ? 'çalışıyor' : 'boşta', aktif_gorev: { baslik: yon.unvan } }).replace('data-ajan=""', 'data-mekan="yonetici"')}${durum.ajanlar.map(ajanSatiri).join('')}</div>
+        <div class="liste">${ajanSatiri({ id: '', ad: yon.ad, durum: acik ? 'çalışıyor' : 'boşta', aktif_gorev: { baslik: yon.unvan } }).replace('data-ajan=""', 'data-mekan="yonetici"')}${katilan.map(ajanSatiri).join('')}</div>
+        ${surenT ? '' : '<p class="not">Toplantı başlayınca davet edilen ajanlar burada listelenir.</p>'}
       </section>
       <section class="bolum">
         <h3>Gündem</h3>
@@ -1105,6 +1131,15 @@ function mekanIcerigi() {
         </div>
       </section>`;
   }
+  if (b.departman) {
+    const ekip = durum.ajanlar.filter((a) => a.departman === b.departman).sort((p, q) => (q.ekip_rolu === 'lider') - (p.ekip_rolu === 'lider'));
+    ek += `
+      <section class="bolum">
+        <h3>Ekip</h3>
+        ${ekip.length ? `<div class="liste">${ekip.map(ajanSatiri).join('')}</div>` : '<p class="bos">Bu departmanda henüz ajan yok.</p>'}
+      </section>`;
+  }
+  if (b.guvenli) ek += '<p class="not" style="margin-top:10px">Kartlı geçişli teknik alan.</p>';
   return `${panelBasi(b.harf, b.renk, b.ad, b.kat)}
     <div class="detay-govde">
       <p class="not" style="font-size:13px">${esc(b.aciklama)}</p>${ek}
@@ -1119,10 +1154,14 @@ function mekanIcerigi() {
 const basHarfler = (ad) => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toLocaleUpperCase('tr-TR')).join('');
 
 function calismaYeri(a) {
+  if (a.calisma_alani === 'kampus') {
+    const dp = DEPARTMANLAR.find((x) => x.id === a.departman);
+    return `Kampüs · ${KAMPUS_KAT_ADLARI[dp?.kat ?? 0]} · ${dp?.ad ?? a.departman}${a.ekip_rolu === 'lider' ? ' · ekip lideri' : ''}`;
+  }
   const km = durum.ajanlar.filter((x) => x.calisma_alani === 'kontrol-merkezi').slice(0, 6);
   const k = km.indexOf(a);
   if (k >= 0) return `Çalışma yeri: Kontrol Merkezi, ${k + 1}. konsol`;
-  const sira = durum.ajanlar.filter((x) => !km.includes(x)).indexOf(a);
+  const sira = durum.ajanlar.filter((x) => !km.includes(x) && x.calisma_alani !== 'kampus').indexOf(a);
   return `Oda: ${Math.floor(sira / (ofis3d?.kapasite?.() ?? 8)) + 2}. kat, ${sira + 1}. oda`;
 }
 
@@ -1200,7 +1239,7 @@ ${iletisimBolumu(a)}
           <li>Kimlik: <code>${esc(a.id)}</code></li>
           ${a.unvan ? `<li>Unvan: ${esc(a.unvan)}</li>` : ''}
           <li>Görev tanımı: ${esc(a.gorev)}</li>
-          <li>${calismaYeri(a)}</li>
+          <li>${esc(calismaYeri(a))}</li>
         </ul>
         ${a.yetenekler.length ? `<div class="cipler">${a.yetenekler.map((y) => `<span class="cip">${esc(y)}</span>`).join('')}</div>` : ''}
         <button class="dugme tehlike" data-islem="sil" style="margin-top:10px" ${g ? 'disabled title="Aktif görevi olan ajan kaldırılamaz"' : ''}>Ajanı kaldır</button>
@@ -1295,6 +1334,7 @@ $('detay').addEventListener('submit', async (e) => {
       yetenekler: al('#aYetenek').split(',').map((s) => s.trim()).filter(Boolean),
       calisma_alani: al('#aAlan'),
       karakter: al('#aKarakter'),
+      ...(al('#aAlan') === 'kampus' ? { departman: al('#aDepartman'), ekip_rolu: al('#aEkipRolu') } : {}),
     }, e.target.querySelector('button[type=submit]'));
     if (!tamam && acilacakAjan === id) acilacakAjan = null;
   }
@@ -1308,6 +1348,11 @@ $('detay').addEventListener('input', (e) => {
       kimlik.value = e.target.value.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => tr[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 31);
     }
   } else if (e.target.id === 'aId') e.target.dataset.elle = '1';
+  else if (e.target.id === 'aAlan') {
+    const kampus = e.target.value === 'kampus';
+    $('aDepartman').hidden = !kampus;
+    $('aEkipRolu').hidden = !kampus;
+  }
 });
 $('detay').addEventListener('change', (e) => {
   const ad = e.target.dataset?.ayar;
@@ -1346,10 +1391,12 @@ setInterval(() => {
 
 // ---------- Kat çubuğu ve oda listesi ----------
 let katImza = '';
-function arayuzKatlari(adlar, aktif) {
-  const imza = JSON.stringify([adlar, aktif]);
+function arayuzKatlari(adlar, aktif, bina = 'genel') {
+  const imza = JSON.stringify([adlar, aktif, bina]);
   if (imza === katImza) return;
   katImza = imza;
+  $('binaDugmeleri').innerHTML = [['genel', 'Genel'], ['loft', 'Loft'], ['kampus', 'Kampüs']]
+    .map(([b, ad]) => `<button type="button" data-bina="${b}" class="${b === bina ? 'secili' : ''}" aria-pressed="${b === bina}">${ad}</button>`).join('');
   $('katDugmeleri').innerHTML = [['tum', 'Tümü'], ...adlar.map((ad, i) => [String(i), ad])]
     .map(([mod, ad]) => `<button type="button" data-kat="${mod}" class="${String(aktif) === mod ? 'secili' : ''}" aria-pressed="${String(aktif) === mod}">${esc(ad)}</button>`).join('');
 }
@@ -1357,14 +1404,36 @@ function odaListesiAyarla(acik) {
   const liste = $('odaListe');
   if (acik) {
     const mekanlar = ofis3d?.mekanlar() ?? [];
-    liste.innerHTML = mekanlar.map((m) => `<button type="button" data-mekan="${esc(m.id)}"><span>${esc(m.ad)}</span><small>${m.kat === 0 ? 'Alt kat' : 'Üst kat'}</small></button>`).join('')
-      + `<button type="button" data-mekan="kedi"><span>${esc(durum?.ofis?.kedi?.ad ?? 'Kedi')}</span><small>Kedi</small></button>`;
+    const bina = ofis3d?.gorunum().bina ?? 'genel';
+    const loftKatlari = ofis3d?.katlar() ?? [];
+    const dugme = (m, kat) => `<button type="button" data-mekan="${esc(m.id)}"><span>${esc(m.ad)}</span><small>${esc(kat)}</small></button>`;
+    let html = '';
+    if (bina !== 'kampus') {
+      html += '<div class="grup-baslik">Loft</div>' + mekanlar.filter((m) => m.bina !== 'kampus').map((m) => dugme(m, loftKatlari[m.kat]?.ad ?? '')).join('')
+        + `<button type="button" data-mekan="kedi"><span>${esc(durum?.ofis?.kedi?.ad ?? 'Kedi')}</span><small>Kedi</small></button>`;
+    }
+    if (bina !== 'loft') {
+      KAMPUS_KAT_ADLARI.forEach((ad, k) => {
+        const bu = mekanlar.filter((m) => m.bina === 'kampus' && m.kat === k);
+        if (!bu.length) return;
+        // Departmanlar önce, çekirdek (merdiven, asansör, WC) sonda
+        bu.sort((p, q) => (/-\d$/.test(p.id) - /-\d$/.test(q.id)));
+        html += `<div class="grup-baslik">Kampüs · ${esc(ad)}</div>` + bu.map((m) => dugme(m, /-\d$/.test(m.id) ? 'Çekirdek' : ad)).join('');
+      });
+    }
+    liste.innerHTML = html;
   }
   liste.classList.toggle('acik', acik);
   liste.inert = !acik;
   $('odaDugme').setAttribute('aria-expanded', String(acik));
 }
 $('katCubugu').addEventListener('click', (e) => {
+  const binaD = e.target.closest('[data-bina]');
+  if (binaD) {
+    if (seciliId || seciliMekan) paneliKapat();
+    ofis3d?.binaSec(binaD.dataset.bina);
+    return;
+  }
   const kat = e.target.closest('[data-kat]');
   if (kat) {
     if (seciliId || seciliMekan) paneliKapat();
@@ -1429,8 +1498,8 @@ async function sahneKur(L, adim) {
   // Ölçüler metre cinsindendir.
   const ODA_G = 5.2, ODA_D = 5.0, KORIDOR = 2.8, H = 2.9, BOLME_Y = 2.45, ETIKET_G = 2.2, PANO_Y = 1.92;
   // Loft modülleri: mimari ve katlar, yönetici odası, kedi, toplantı, mola, gaming, ortak alanlar
-  const [mimari, ortakM, yoneticiM, kediM, toplantiM, molaM, gamingM, yasamM, karakterM, ekranM, gezinmeM, gokM, odaDekorM, catiM] = await Promise.all(
-    ['mimari', 'ortak', 'yonetici', 'kedi', 'toplanti', 'mola', 'gaming', 'yasam', 'karakterler', 'ekranlar', 'gezinme', 'gokyuzu', 'odadekor', 'cati'].map((ad) => import(`/moduller/${ad}.js`)),
+  const [mimari, ortakM, yoneticiM, kediM, toplantiM, molaM, gamingM, yasamM, karakterM, ekranM, gezinmeM, gokM, odaDekorM, catiM, kampusM] = await Promise.all(
+    ['mimari', 'ortak', 'yonetici', 'kedi', 'toplanti', 'mola', 'gaming', 'yasam', 'karakterler', 'ekranlar', 'gezinme', 'gokyuzu', 'odadekor', 'cati', 'kampus'].map((ad) => import(`/moduller/${ad}.js`)),
   );
   const KAT_Y = mimari.KAT_Y;
   // Sahne vurgu renkleri: sıcak amber LED ve pastel lavanta (sıcak, konforlu loft paleti)
@@ -1749,7 +1818,8 @@ async function sahneKur(L, adim) {
       }
     }
   });
-  function sehirKur(G, D) {
+  // G, D: binaların kapladığı toplam alan; (cx, cz) merkezi. kuleler: binaların altındaki kule gövdeleri
+  function sehirKur(G, D, cx = 0, cz = 0, kuleler = [{ x: 0, z: 0, g: G, d: D }]) {
     const sehir = new THREE.Group();
     const r = rastgele(7);
     const dokuSeti = [pencereDokusu(1, 0.55, 0.6), pencereDokusu(2, 0.35, 0.3), pencereDokusu(3, 0.7, 0.75), pencereDokusu(4, 0.25, 0.5)];
@@ -1774,8 +1844,8 @@ async function sahneKur(L, adim) {
     const nesne = new THREE.Object3D();
     for (let i = 0; i < 230; i++) {
       const aci = r() * Math.PI * 2, uzak = yari + 34 + r() * 210;
-      const x = Math.cos(aci) * uzak, z = Math.sin(aci) * uzak;
-      const arkada = -(x + z) / (Math.SQRT2 * uzak);      // kameranın baktığı yön
+      const x = cx + Math.cos(aci) * uzak, z = cz + Math.sin(aci) * uzak;
+      const arkada = -(x - cx + z - cz) / (Math.SQRT2 * uzak);      // kameranın baktığı yön
       const gen = 9 + r() * 14, der = 9 + r() * 14;
       const ust = arkada > 0.15 ? -50 + r() * 52 * arkada + r() * 10 : -125 + r() * 65;
       const yuk = ust - TABAN;
@@ -1825,7 +1895,7 @@ async function sahneKur(L, adim) {
     cephe.repeat.set(Math.max(1, Math.round(G / 9)), 5);
     cephe.magFilter = THREE.NearestFilter;
     const kuleMal = new THREE.MeshStandardMaterial({ color: 0x0c1022, roughness: 0.5, metalness: 0.5, emissive: 0xffffff, emissiveMap: cephe, emissiveIntensity: 0.55, envMapIntensity: 0.2 });
-    blok(G + 0.5, 150, D + 0.5, kuleMal, 0, -75.45, 0, sehir, { golge: false, al: false });
+    for (const k of kuleler) blok(k.g + 0.5, 150, k.d + 0.5, kuleMal, k.x, -75.45, k.z, sehir, { golge: false, al: false });
     sehirMal = { binalar: [...malzemeler.values()], cati: catiMal, kule: kuleMal };
     return sehir;
   }
@@ -2225,13 +2295,16 @@ async function sahneKur(L, adim) {
   }
   // ---------- Ofis ----------
   let kok = null;
+  let isiklar = [];            // bütün nokta ışıklar (her zaman görünen grupta; sahip katı gizliyse şiddeti 0)
   let odalar = [];
   let duzenImza = '';
   let golgeYenile = 6;
-  let sinir = { g: 20, d: 14 };
+  let sinir = { g: 20, d: 14, x0: -10, x1: 10, z0: -7, z1: 7 };
   let ortak = null;            // paylaşılan canlı ekran: video duvarı tuvali ve ondan türeyen dokular
   let yer = null;              // yerleşim (mimari.yerlesimHesapla)
   let katlar = [];             // { grup, y, ad }: 0 = alt kat, sonrakiler çalışma katları
+  let kampusKatlar = [];       // kampüs binasının katları (loftla aynı seviyelerde)
+  let kampusCanli = null;      // kampüsün canlı panoları (SOC, sunucu odası)
   let mekanlar = {};           // ortak mekânlar: yönetici, toplantı, mola, gaming, yaşam, galeri, kontrol
   let kedi = null;
   let aktorler = null;         // karakter sistemi (moduller/karakterler.js)
@@ -2961,12 +3034,73 @@ async function sahneKur(L, adim) {
     return oda;
   }
 
+  // Kampüs masası: departman odasındaki ajan masası. Oda nesnesi loft odaları ve konsollarla aynı arayüzü taşır
+  // (ekranlar, durum ışığı, holografik pano, tıklama alanı). ry: çalışanın baktığı yön.
+  function kampusMasasiKur(ebeveyn, ajan, sira, x, z, ry, kat) {
+    const sg = new THREE.Group();
+    sg.position.set(x, 0, z);
+    sg.rotation.y = ry;
+    ebeveyn.add(sg);
+    const aksanRenk = AKSAN[(sira + 5) % AKSAN.length];
+    const oda = {
+      ajanId: ajan.id, rol: ekranM.rolBul(ajan), karakter: ajan.karakter ?? null, grup: sg, kat, kampus: true, katGrup: ebeveyn, durum: null, imza: '', secili: false, tohum: 700 + sira * 13,
+      aksan: new THREE.Color(aksanRenk), aksanMal: isikli(aksanRenk, 2.2), durumMal: isikli(0x334477, 1),
+      kutu: odaKutusu({ x0: x - 1.7, x1: x + 1.7, z0: z - 1.7, z1: z + 1.7 }, kat, 1.0),
+    };
+    atilacak.push(oda.aksanMal, oda.durumMal);
+    masaKur(sg, oda.durumMal);
+    blok(1.5, 0.012, 0.014, oda.aksanMal, 0, 0.72, 0.36, sg, { golge: false, al: false });
+    oda.ekran = [0, 1].map(() => tuvalDoku(384, 216));
+    oda.ekranMal = oda.ekran.map((e) => new THREE.MeshBasicMaterial({ map: e.doku, toneMapped: false }));
+    atilacak.push(...oda.ekran.map((e) => e.doku), ...oda.ekranMal);
+    monitorKur(sg, -0.34, 0.78, 0.22, -0.2, oda.ekranMal[0]);
+    monitorKur(sg, 0.34, 0.78, 0.22, 0.2, oda.ekranMal[1]);
+    oda.koltuk = koltukKur(sg, 0, -0.82, 0);
+    oda.misafir = [[-1.15, -0.5], [1.15, -0.5], [0, -1.55]];
+    oda.isikDurum = sahteIsik();
+    oda.isikAksan = sahteIsik();
+    oda.cekirdek = { tel: new THREE.Object3D(), ic: new THREE.Object3D() };
+    const hale = new THREE.Mesh(onbellek('hale', () => new THREE.CircleGeometry(1.9, 48)), new THREE.MeshBasicMaterial({
+      map: haleDokusu, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    hale.rotation.x = -Math.PI / 2;
+    hale.position.set(0, 0.022, -0.25);
+    hale.scale.setScalar(0.55);
+    hale.renderOrder = 1;
+    sg.add(hale);
+    oda.hale = hale;
+    const et = tuvalDoku(832, 368);
+    atilacak.push(et.doku);
+    oda.etiket = et;
+    const pg = ETIKET_G * 0.62;
+    const pano = new THREE.Mesh(onbellek('kmPano', () => new THREE.PlaneGeometry(pg, pg * (368 / 832))), new THREE.MeshBasicMaterial({
+      map: et.doku, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    }));
+    pano.position.set(0, PANO_Y, 0.3);
+    pano.userData.dinamik = true;
+    pano.renderOrder = 6;
+    sg.add(pano);
+    oda.pano = pano;
+    const isin = new THREE.Mesh(onbellek('kmIsin', () => new THREE.CylinderGeometry(0.5, 0.04, 0.82, 20, 1, true)),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    isin.visible = false;
+    sg.add(isin);
+    oda.isin = isin;
+    const alan = new THREE.Mesh(birimKutu, mal.sec);
+    alan.scale.set(2.0, 2.1, 2.0);
+    alan.position.set(0, 1.05, -0.25);
+    Object.assign(alan.userData, { ajanId: ajan.id, kat, kampus: true });
+    sg.add(alan);
+    oda.alan = alan;
+    return oda;
+  }
+
   // ---------- Modül kiti: oda modülleri bu yardımcılarla kurulur ----------
   const sabit = { ODA_G, ODA_D, KORIDOR, H, BOLME_Y };
   const K = {
     THREE, V3, L, sahne, kamera, mal, MARKA, hafif, sabit, yansima, atilacak, birimKutu, klavyeMal, haleDokusu, modeller,
     rastgele, tuvalDoku, kisalt, onbellek, yKutu, silGeo, kureGeo, ekle, blok, yumusak, silindir, isikli, yuvarlakSekil,
-    model, pbr, noktaIsik, camPanel, camBolme, koltukKur, monitorKur, masaKur, lambaKur, cekirdekKur, sunucuDolabi,
+    model, pbr, noktaIsik, camPanel, camBolme, koltukKur, monitorKur, masaKur, lambaKur, cekirdekKur, sunucuDolabi, bosEkranMal,
     haliKur, tabloKur, rafDoldur, kitapDizisi, bitkiKur, vazoKur, yonlendir, canliEkran, durumBilgisi, karakterler,
     get karakterKlipleri() { return karakterKlipleri; },
   };
@@ -2980,7 +3114,7 @@ async function sahneKur(L, adim) {
     if (!birlestir) return;
     const gizli = new Set(yansima?.gizlenen ?? []);
     const ters = new THREE.Matrix4(), m = new THREE.Matrix4();
-    for (const kat of katlar) {
+    for (const kat of [...katlar, ...kampusKatlar]) {
       const gruplar = new Map();
       kat.grup.updateWorldMatrix(true, true);
       ters.copy(kat.grup.matrixWorld).invert();
@@ -2988,7 +3122,10 @@ async function sahneKur(L, adim) {
         if (o.userData.dinamik || gizli.has(o) || !o.visible) return;
         if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material)) {
           const mt = o.material;
-          if (!mt.transparent && mt.depthWrite !== false && !mt.wireframe && o.geometry.attributes.position && !o.geometry.morphAttributes.position) {
+          // Saydamlar birleşmez; ortak cam malzemeleri istisnadır (derinlik yazmazlar, aynı malzemeli cam panellerin
+          // kendi aralarındaki çizim sırası görüntüyü değiştirmez). İki binada yüzlerce bölme tek çağrıya iner.
+          const ortakCam = mt === mal.cam || mt === mal.disCam || mt === mal.kapiCam;
+          if ((ortakCam || (!mt.transparent && mt.depthWrite !== false)) && !mt.wireframe && o.geometry.attributes.position && !o.geometry.morphAttributes.position) {
             // Öznitelik imzası: ad, bileşen sayısı, dizi türü ve normalleştirme aynı olanlar birleşebilir
             const g = o.geometry, oz = ['position', 'normal', 'uv', 'color'].filter((ad) => g.attributes[ad])
               .map((ad) => { const a = g.attributes[ad]; return `${ad}:${a.itemSize}:${(a.array ?? a.data?.array).constructor.name}:${a.normalized}`; }).join(',') + (g.index ? '|i' : '|n');
@@ -3029,7 +3166,7 @@ async function sahneKur(L, adim) {
 
   function mekanEkle(id, ad, kat, s, sonuc) {
     if (sonuc?.alan) sonuc.alan.userData.kat = kat;
-    mekanlar[id] = { id, ad, kat, sinir: s, ...sonuc };
+    mekanlar[id] = { id, ad, kat, sinir: s, bina: sonuc?.kampus ? 'kampus' : 'loft', ...sonuc };
     return mekanlar[id];
   }
 
@@ -3054,11 +3191,23 @@ async function sahneKur(L, adim) {
 
     // Çalışma yeri Kontrol Merkezi olan ajanlar (ilk altısı) konsollara oturur; diğerleri oda alır
     const kmAjanlari = ajanlar.filter((a) => a.calisma_alani === 'kontrol-merkezi').slice(0, KM_KAPASITE);
-    ajanlar = ajanlar.filter((a) => !kmAjanlari.includes(a));
+    // Kampüs ajanları kampüs binasında departmanlarının odasında çalışır
+    const dolu = new Map();
+    const kampusAjanlari = ajanlar.filter((a) => {
+      if (a.calisma_alani !== 'kampus') return false;
+      const d = DEPARTMANLAR.find((x) => x.id === a.departman);
+      if (!d || (dolu.get(d.id) ?? 0) >= d.kapasite) return false;
+      dolu.set(d.id, (dolu.get(d.id) ?? 0) + 1);
+      return true;
+    });
+    ajanlar = ajanlar.filter((a) => !kmAjanlari.includes(a) && !kampusAjanlari.includes(a));
 
     // Yerleşim ve katlar: alt kat + çalışma katları (oda kapasitesi dolunca yeni kat eklenir)
     yer = mimari.yerlesimHesapla(ajanlar.length, sabit);
-    sinir = { g: yer.G, d: yer.D };
+    const kp = yer.kampus;
+    sinir = { x0: yer.x0, x1: kp.x1 + 6.5, z0: Math.min(yer.zArka, kp.z0), z1: Math.max(yer.zOn, kp.z1) };
+    sinir.g = sinir.x1 - sinir.x0;
+    sinir.d = sinir.z1 - sinir.z0;
     katlar = [];
     for (let k = 0; k < yer.katSayisi; k++) {
       const grup = new THREE.Group();
@@ -3069,6 +3218,13 @@ async function sahneKur(L, adim) {
     ortak = { video: tuvalDoku(1536, 512), videoDokular: [] };
     atilacak.push(ortak.video.doku);
     mimari.katlariKur(K, yer, katlar);
+    kampusKatlar = [];
+    for (let k = 0; k < kp.katSayisi; k++) {
+      const grup = new THREE.Group();
+      grup.position.y = k * KAT_Y;
+      kok.add(grup);
+      kampusKatlar.push({ grup, y: k * KAT_Y, ad: KAMPUS_KAT_ADLARI[k] });
+    }
 
     // --- Ajan odaları: çalışma katlarında karşılıklı iki sıra, sütunlar eşit aralıklı ---
     const odaSayisi = Math.max(yer.kapasite, ajanlar.length);
@@ -3103,6 +3259,7 @@ async function sahneKur(L, adim) {
     // --- Alt kat mekânları ---
     const zemin = katlar[0].grup, A = yer.alan;
     odalar.push(...kontrolMerkeziKur(zemin, A.kontrol, kmAjanlari));
+    for (const o of odalar) o.katGrup ??= katlar[o.kat].grup;
     mekanEkle('kontrol', 'Kontrol Merkezi', 0, A.kontrol, { alan: ortakM.tiklamaAlani(K, zemin, A.kontrol, 2.4, 'kontrol') });
     const yon = mekanEkle('yonetici', 'Genel Yönetici Odası', 0, A.yonetici, yoneticiM.yoneticiOdasiKur(K, zemin, A.yonetici, durum?.ofis?.yonetici));
     mekanEkle('toplanti', 'Toplantı Odası', 0, A.toplanti, toplantiM.toplantiOdasiKur(K, zemin, A.toplanti));
@@ -3115,6 +3272,12 @@ async function sahneKur(L, adim) {
     const cati = catiM.catiKur(K, katlar[yer.catiKati].grup, yer.cati);
     mekanEkle('kisbahcesi', 'Kış Bahçesi', yer.catiKati, A.kisbahcesi, cati.kisBahcesi);
     mekanEkle('yemekhane', 'Yemekhane', yer.catiKati, A.yemekhane, cati.yemekhane);
+    // --- Kampüs: üç katlı kurumsal bina, departmanlar ve kampüs ajanlarının masaları (moduller/kampus.js) ---
+    const kampus = kampusM.kampusKur(K, { kampus: kp, katlar: kampusKatlar, ajanlar: kampusAjanlari, masaKur: kampusMasasiKur, durumAl: () => durum && { ...durum, baglanti: { canli: baglantiCanli, sonVeri: sonVeriAn } } });
+    for (const m of kampus.mekanlar) mekanEkle(m.id, m.ad, m.kat, m.sinir, { alan: m.alan, oturma: m.oturma, duraklar: m.duraklar, bak: m.bak, kampus: true });
+    for (const m of kampus.mekanlar) m.alan.userData.kampus = true;
+    odalar.push(...kampus.odalar);
+    kampusCanli = kampus.guncelle;
 
     // --- Kedi: odaların düğümleri tek bir gezinme grafiğinde birleştirilir ---
     const dugumler = {};
@@ -3129,15 +3292,16 @@ async function sahneKur(L, adim) {
     // --- Karakterler: yol ağı, koltuklar ve ajanların yaşam döngüsü ---
     // Engel ızgarası kurulmuş sahneden çıkarılır: karakterler duvarların ve eşyaların içinden geçmez
     gezKatmani = [];
-    gez = gezinmeM.gezinmeKur(K, { yer, katlar, kok });
+    gez = gezinmeM.gezinmeKur(K, { yer, katlar, kok, ekKatlar: kampusKatlar });
     // Engel ızgarası kurulduktan sonra hareketsiz parçalar birleştirilir (karakterler henüz eklenmedi)
     cizimBirlestir();
-    aktorler = karakterM.aktorSistemiKur(K, { yer, katlar, odalar, mekanlar, kok, gez });
+    aktorler = karakterM.aktorSistemiKur(K, { yer, katlar, odalar, mekanlar, kok, gez, kampusVar: true, katGorunur: (kat, x) => katGrubu(kat, x)?.grup.visible ?? false });
     if (durum) aktorler.veriUygula(durum);
 
-    const sehir = sehirKur(yer.G, yer.D);
+    const sehir = sehirKur(sinir.g, sinir.d, (sinir.x0 + sinir.x1) / 2, (sinir.z0 + sinir.z1) / 2,
+      [{ x: 0, z: 0, g: yer.G, d: yer.D }, { x: (kp.x0 + kp.x1) / 2 + 3.2, z: (kp.z0 + kp.z1) / 2, g: kp.x1 - kp.x0 + 6.4, d: kp.z1 - kp.z0 }]);
     sehir.userData.dinamik = true;
-    gok.sehirBagla(sehirMal, yer.G, yer.D);
+    gok.sehirBagla(sehirMal, sinir.g, sinir.d, (sinir.x0 + sinir.x1) / 2, (sinir.z0 + sinir.z1) / 2);
     kok.add(sehir);
     yansima?.gizlenen.push(sehir);
     sahne.add(kok);
@@ -3146,6 +3310,26 @@ async function sahneKur(L, adim) {
       const m = o.isMesh && !Array.isArray(o.material) ? o.material : null;
       if (m && !m.transparent && m.envMapIntensity > 0.4) m.envMapIntensity = 0.3;
     });
+
+    // Işık sayısı sabit kalır: nokta ışıklar her zaman görünen bir gruba taşınır (dünya konumu korunur); ait olduğu kat
+    // gizlenince şiddeti sıfırlanır. Görünürlükle ışık sayısı değişseydi kat, bina ya da oda seçiminde ve her yansıma
+    // geçişinde bütün malzemelerin gölgelendiricileri yeniden derlenir, sayfa saniyelerce donardı.
+    kok.updateMatrixWorld(true);
+    const isikKok = new THREE.Group();
+    isikKok.userData.dinamik = true;
+    kok.add(isikKok);
+    const katGruplari = new Set([...katlar, ...kampusKatlar].map((k) => k.grup));
+    isiklar = [];
+    kok.traverse((o) => { if (o.isPointLight) isiklar.push(o); });
+    for (const l of isiklar) {
+      let sahip = l.parent;
+      while (sahip && !katGruplari.has(sahip)) sahip = sahip.parent;
+      Object.assign(l.userData, { sahip, taban: l.intensity });
+      isikKok.attach(l);
+    }
+
+    // Görünmez tıklama kutuları çizilmez: 1. katmana alınır (ışın testi bu katmanı da tarar)
+    kok.traverse((o) => { if (o.isMesh && o.material === mal.sec) o.layers.set(1); });
 
     // Ana ışık ve gölge alanı
     isikYerlestir();
@@ -3160,16 +3344,23 @@ async function sahneKur(L, adim) {
     kontrol.target.copy(kameraHedefi);
     kamera.position.copy(kameraHedefi).add(KAMERA_YONU);
     golgeYenile = 6;
-    arayuzKatlari(katlar.map((k) => k.ad), gorunum.mod);
+    arayuzKatlari(katAdlari(), gorunum.mod, gorunum.bina);
+    yansimaIsinma = 4;                                     // yeni malzemelerin yansıma çeşitleri de yüklemede derlenir
   }
+
+  // Bir noktanın hangi binaya ait olduğu: köprünün ortasından sağı kampüstür
+  const kampusta = (x) => !!yer?.kampus && x > (yer.x1 + yer.kampus.x0) / 2;
+  const katGrubu = (kat, x) => (kampusta(x) ? kampusKatlar : katlar)[kat];
+  const katAdlari = () => (gorunum.bina === 'kampus' ? kampusKatlar : katlar).map((k) => k.ad);
 
   // Ana ışık güneşin (gece ayın) yönüne yerleştirilir; gölge alanı binayı kapsar
   function isikYerlestir() {
     if (!yer) return;
     const tepe = (katlar.length - 1) * KAT_Y + H;
-    const yari = Math.hypot(yer.G, yer.D) / 2 + 3 + tepe * 0.5;
-    anaIsik.position.copy(gok.isikYonu()).multiplyScalar(yari + 30 + tepe);
-    anaIsik.target.position.set(0, tepe * 0.3, 0);
+    const yari = Math.hypot(sinir.g, sinir.d) / 2 + 3 + tepe * 0.5;
+    const mx = (sinir.x0 + sinir.x1) / 2, mz = (sinir.z0 + sinir.z1) / 2;
+    anaIsik.position.copy(gok.isikYonu()).multiplyScalar(yari + 30 + tepe).add(new V3(mx, 0, mz));
+    anaIsik.target.position.set(mx, tepe * 0.3, mz);
     Object.assign(anaIsik.shadow.camera, { left: -yari, right: yari, top: yari, bottom: -yari, near: 1, far: yari * 2 + 60 + tepe * 2 });
     anaIsik.shadow.camera.updateProjectionMatrix();
   }
@@ -3192,23 +3383,46 @@ async function sahneKur(L, adim) {
 
   // ---------- Görünüm: katlar, oda odağı ve kamera ----------
   // mod: 'tum' ya da kat numarası (0 = alt kat). odak: bir odaya yaklaşılmışsa { kat, kutu }.
-  const gorunum = { mod: 'tum', odak: null };
+  // bina: 'genel' (iki bina), 'loft' ya da 'kampus'. Kat düğmeleri seçili binanın katlarını keser (genelde ikisini birden).
+  // Yazılımsal çizimde (GPU yok: SwiftShader, llvmpipe) ve mobilde sahne yalnızca loftla açılır; kampüse tek tıkla
+  // geçilir. İki bina birlikte bu cihazlarda kare hızını çok düşürür.
+  const yazilimCizim = (() => {
+    const gl = renderer.getContext(), ek = gl.getExtension('WEBGL_debug_renderer_info');
+    return /swiftshader|llvmpipe|software|basic render/i.test(ek ? gl.getParameter(ek.UNMASKED_RENDERER_WEBGL) : '');
+  })();
+  const gorunum = { mod: 'tum', odak: null, bina: hafif || yazilimCizim ? 'loft' : 'genel' };
   const KAMERA_YONU = new V3(1, 1, 1).normalize().multiplyScalar(130);
   const kameraHedefi = new V3(0, 1, 0);
   let hedefAktif = false, zoomSifirla = false;
 
   function gorunumKutusu() {
     if (gorunum.odak) return gorunum.odak.kutu;
-    const { x0, x1, zArka, zOn, zKenar } = yer;
-    if (gorunum.mod === 'tum') return { x0, x1, z0: zArka, z1: zOn, y0: -0.4, y1: (katlar.length - 1) * KAT_Y + H + 0.3 };
-    if (gorunum.mod === 0) return { x0, x1, z0: zArka, z1: zOn, y0: -0.3, y1: 3.0 };
+    const { x0, x1, zArka, zOn, zKenar, kampus: kp } = yer;
+    const b = gorunum.bina === 'kampus' ? { x0: kp.x0 - 0.5, x1: kp.x1 + 0.5, z0: kp.z0, z1: kp.z1 }
+      : gorunum.bina === 'loft' ? { x0, x1, z0: zArka, z1: zOn } : { x0, x1: kp.x1 + 6, z0: Math.min(zArka, kp.z0), z1: Math.max(zOn, kp.z1) };
+    const katS = gorunum.bina === 'kampus' ? kampusKatlar.length : Math.max(katlar.length, gorunum.bina === 'genel' ? kampusKatlar.length : 0);
+    if (gorunum.mod === 'tum') return { ...b, y0: -0.4, y1: (katS - 1) * KAT_Y + H + 0.3 };
+    if (gorunum.mod === 0) return { ...b, y0: -0.3, y1: 3.0 };
     const y = gorunum.mod * KAT_Y;
-    return { x0, x1, z0: zArka, z1: zKenar + 1.5, y0: y - 0.4, y1: y + H + 0.2 };
+    return { ...b, z1: gorunum.bina === 'loft' ? zKenar + 1.5 : b.z1, y0: y - 0.4, y1: y + H + 0.2 };
   }
   // Seçilen kattan yukarıdaki katlar gizlenir (sahne yeniden yüklenmez)
   function katGorunurluk() {
-    const ust = gorunum.odak ? gorunum.odak.kat : gorunum.mod === 'tum' ? Infinity : gorunum.mod;
-    katlar.forEach((k, i) => { k.grup.visible = i <= ust; });
+    const odak = gorunum.odak;
+    const ust = odak ? odak.kat : gorunum.mod === 'tum' ? Infinity : gorunum.mod;
+    // Odak varsa odaklanılan bina gösterilir (genel görünümde diğer bina da aynı kata kadar görünür)
+    const loftAcik = odak ? odak.bina !== 'kampus' || gorunum.bina === 'genel' : gorunum.bina !== 'kampus';
+    const kampusAcik = odak ? odak.bina === 'kampus' || gorunum.bina === 'genel' : gorunum.bina !== 'loft';
+    katlar.forEach((k, i) => { k.grup.visible = loftAcik && i <= ust; });
+    kampusKatlar.forEach((k, i) => { k.grup.visible = kampusAcik && i <= ust; });
+    // Gizli katın ışıkları söner (şiddet 0; ışık sahneden çıkmaz, sayısı değişmez). Kampüs kat ışıkları genel
+    // kuşbakışında da söner. Oda ışıklarının şiddetini görünür odalarda kare döngüsü ayarlar.
+    const kampusIsik = odak ? odak.bina === 'kampus' : gorunum.bina === 'kampus';
+    for (const l of isiklar) {
+      const acik = l.userData.sahip?.visible !== false && (!l.userData.kampusIsigi || kampusIsik);
+      if (!acik) l.intensity = 0;
+      else if (l.intensity === 0) l.intensity = l.userData.taban;
+    }
     golgeYenile = 6;
   }
   function gorunumUygula() {
@@ -3216,7 +3430,7 @@ async function sahneKur(L, adim) {
     hedefAktif = true;
     zoomSifirla = true;
     sigdir();
-    arayuzKatlari(katlar.map((k) => k.ad), gorunum.odak ? null : gorunum.mod);
+    arayuzKatlari(katAdlari(), gorunum.odak ? null : gorunum.mod, gorunum.bina);
   }
   const odaKutusu = (s, kat, pay = 0.9) => ({ x0: s.x0 - pay, x1: s.x1 + pay, z0: s.z0 - pay, z1: s.z1 + pay, y0: kat * KAT_Y - 0.2, y1: kat * KAT_Y + 2.9 });
 
@@ -3271,8 +3485,9 @@ async function sahneKur(L, adim) {
 
   // Tıklama ve üzerine gelme: kedi, ajan odaları ve ortak mekânlar (yalnızca görünen katlarda)
   const isin = new THREE.Raycaster();
+  isin.layers.enable(1);                                   // tıklama kutuları 1. katmandadır (çizilmez, ışın testine girer)
   const fare = new THREE.Vector2();
-  const gorunur = (m) => katlar[m.userData.kat ?? 0]?.grup.visible;
+  const gorunur = (m) => (m.userData.kampus ? kampusKatlar : katlar)[m.userData.kat ?? 0]?.grup.visible;
   function hedefBul(olay) {
     const r = tuval.getBoundingClientRect();
     fare.set(((olay.clientX - r.left) / r.width) * 2 - 1, -((olay.clientY - r.top) / r.height) * 2 + 1);
@@ -3280,7 +3495,9 @@ async function sahneKur(L, adim) {
     if (kedi && gorunur(kedi.alan) && isin.intersectObject(kedi.alan, false).length) return { tur: 'mekan', id: 'kedi' };
     const alanlar = [...odalar.map((o) => o.alan), ...Object.values(mekanlar).map((m) => m.alan)].filter((m) => m && gorunur(m));
     const vurulan = isin.intersectObjects(alanlar, false);
-    const v = (vurulan.find((h) => h.object.userData.ajanId) ?? vurulan[0])?.object.userData;
+    const ilk = vurulan[0]?.object.userData;
+    const ayniKat = (u) => u.kat === ilk.kat && !!u.kampus === !!ilk.kampus;
+    const v = ilk && (vurulan.find((h) => h.object.userData.ajanId && ayniKat(h.object.userData))?.object.userData ?? ilk);
     if (!v) return null;
     return v.ajanId ? { tur: 'ajan', id: v.ajanId } : { tur: 'mekan', id: v.mekan };
   }
@@ -3307,8 +3524,8 @@ async function sahneKur(L, adim) {
   // Kullanıcı kamerayı elle oynatınca otomatik kamera hareketi durur; hedef binanın dışına kaymaz
   kontrol.addEventListener('start', () => { hedefAktif = false; zoomSifirla = false; });
   kontrol.addEventListener('change', () => {
-    kontrol.target.x = THREE.MathUtils.clamp(kontrol.target.x, -sinir.g / 2, sinir.g / 2);
-    kontrol.target.z = THREE.MathUtils.clamp(kontrol.target.z, -sinir.d / 2, sinir.d / 2);
+    kontrol.target.x = THREE.MathUtils.clamp(kontrol.target.x, sinir.x0, sinir.x1);
+    kontrol.target.z = THREE.MathUtils.clamp(kontrol.target.z, sinir.z0, sinir.z1);
     kontrol.target.y = THREE.MathUtils.clamp(kontrol.target.y, 0, Math.max(3, (katlar.length - 1) * KAT_Y + 3));
   });
 
@@ -3331,7 +3548,8 @@ async function sahneKur(L, adim) {
     yansima.matris.copy(yDuzlem).multiply(yk.projectionMatrix).multiply(yk.matrixWorldInverse);
 
     for (const o of yansima.gizlenen) o.visible = false;
-    const ustKatlar = katlar.slice(1).filter((k) => k.grup.visible);
+    // Yansımaya yalnızca loftun alt katı girer: üst katlar ve kampüs (zemini yansımasızdır) bu geçişte gizlenir
+    const ustKatlar = [...katlar.slice(1), ...kampusKatlar].filter((k) => k.grup.visible);
     for (const k of ustKatlar) k.grup.visible = false;
     const sis = sahne.fog, arka = sahne.background;
     sahne.fog = null;
@@ -3350,7 +3568,7 @@ async function sahneKur(L, adim) {
   const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
   const ayar = { yansima: true, isilti: true, hareket: true };
   const saatci = new THREE.Clock();
-  let sonEkran = 0, sonVideo = 0, sonPano = 0, sonSaniye = 0, sonT = 0, kare = 0, simHizi = 1, istatistik = { ucgen: 0, cizim: 0 };
+  let sonEkran = 0, sonVideo = 0, sonPano = 0, sonSaniye = 0, sonT = 0, kare = 0, simHizi = 1, istatistik = { ucgen: 0, cizim: 0 }, yansimaBos = false, yansimaIsinma = 4;
   renderer.setAnimationLoop(() => {
     const t = saatci.getElapsedTime();
     const dt = Math.min(0.1, t - sonT);
@@ -3364,7 +3582,7 @@ async function sahneKur(L, adim) {
     aktorler?.guncelle(dt * simHizi, t, hareket);
 
     for (const o of odalar) {
-      if (!katlar[o.kat].grup.visible) continue;
+      if (!(o.katGrup ?? katlar[o.kat].grup).visible) continue;
       if (hareket) {
         o.cekirdek.tel.rotation.y = t * 0.6 + o.tohum;
         o.cekirdek.tel.rotation.x = t * 0.25;
@@ -3391,7 +3609,8 @@ async function sahneKur(L, adim) {
       if ((hizli && ekranZamani) || saniyeBasi) ekranCiz(o, t);
     }
     // Ortak mekânların canlı öğeleri ve kedi
-    for (const m of Object.values(mekanlar)) if (m.guncelle && katlar[m.kat].grup.visible) m.guncelle(t, hareket);
+    for (const m of Object.values(mekanlar)) if (m.guncelle && (m.bina === 'kampus' ? kampusKatlar : katlar)[m.kat]?.grup.visible) m.guncelle(t, hareket);
+    if (kampusCanli && kampusKatlar.some((k) => k.grup.visible)) kampusCanli(t);
     kedi?.guncelle(dt, t, hareket);
     gok.guncelle(t, hareket);
     if (t - sonVideo > 1) {
@@ -3436,7 +3655,14 @@ async function sahneKur(L, adim) {
       renderer.shadowMap.needsUpdate = true;
       golgeYenile--;
     }
-    if (yansima && ayar.yansima && (kare++ % 3 === 0 || golgeYenile > 0)) yansimaCiz();
+    // Genel kuşbakışında (iki bina, odak yok) zemin yansıması görünmeyecek kadar küçüktür: geçiş atlanır, doku bir kez
+    // temizlenir. Bina ya da kat seçilince ya da bir odaya yaklaşınca yansıma yeniden çizilir.
+    // Kurulumdan sonraki ilk karelerde yansıma her durumda bir kez çizilir: yansıma hedefine özgü gölgelendirici
+    // çeşitleri yüklemede derlenir (yoksa genelden bir odaya ilk yaklaşmada sayfa saniyelerce donar).
+    const yansimaGerekli = gorunum.bina !== 'genel' || !!gorunum.odak || yansimaIsinma > 0;
+    if (yansimaIsinma > 0) yansimaIsinma--;
+    if (yansima && ayar.yansima && yansimaGerekli && (kare++ % 3 === 0 || golgeYenile > 0)) { yansimaCiz(); yansimaBos = false; }
+    else if (yansima && ayar.yansima && !yansimaGerekli && !yansimaBos) { yansimaCiz(true); yansimaBos = true; }
     besteci.render();
   });
 
@@ -3449,7 +3675,7 @@ async function sahneKur(L, adim) {
     guncelle(yeni) {
       // Ajan listesi değişince ofis yeniden kurulur. Kurulum pahalıdır: art arda gelen değişiklikler (toplu ekleme
       // ya da silme) tek kurulumda birleştirilir; tek bir değişiklik hemen uygulanır.
-      const imza = yeni.ajanlar.map((a) => a.id + (a.calisma_alani === 'kontrol-merkezi' ? '@km' : '') + (a.karakter ? `#${a.karakter}` : '')).join('|');
+      const imza = yeni.ajanlar.map((a) => a.id + (a.calisma_alani === 'kontrol-merkezi' ? '@km' : a.calisma_alani === 'kampus' ? `@${a.departman}:${a.ekip_rolu}` : '') + (a.karakter ? `#${a.karakter}` : '')).join('|');
       if (imza !== duzenImza) {
         const bekle = sonKurulum + 1500 - performance.now();
         clearTimeout(kurulumZamanlayici);
@@ -3522,7 +3748,7 @@ async function sahneKur(L, adim) {
       const oda = id && odalar.find((o) => o.ajanId === id);
       if (oda) {
         const p = oda.grup.position;
-        gorunum.odak = { kat: oda.kat, kutu: oda.kutu ?? odaKutusu({ x0: p.x - ODA_G / 2, x1: p.x + ODA_G / 2, z0: p.z - ODA_D / 2, z1: p.z + ODA_D / 2 }, oda.kat, 1.6) };
+        gorunum.odak = { kat: oda.kat, bina: oda.kampus ? 'kampus' : 'loft', kutu: oda.kutu ?? odaKutusu({ x0: p.x - ODA_G / 2, x1: p.x + ODA_G / 2, z0: p.z - ODA_D / 2, z1: p.z + ODA_D / 2 }, oda.kat, 1.6) };
       } else if (!seciliMekan) gorunum.odak = null;
       gorunumUygula();
     },
@@ -3530,24 +3756,34 @@ async function sahneKur(L, adim) {
     mekanaGit(id) {
       if (id === 'kedi' && kedi) {
         const p = kedi.konum();
-        gorunum.odak = { kat: 0, kutu: { x0: p.x - 2.2, x1: p.x + 2.2, z0: p.z - 2.2, z1: p.z + 2.2, y0: -0.2, y1: 2.2 } };
+        gorunum.odak = { kat: 0, bina: 'loft', kutu: { x0: p.x - 2.2, x1: p.x + 2.2, z0: p.z - 2.2, z1: p.z + 2.2, y0: -0.2, y1: 2.2 } };
       } else if (mekanlar[id]) {
-        gorunum.odak = { kat: mekanlar[id].kat, kutu: odaKutusu(mekanlar[id].sinir, mekanlar[id].kat) };
+        gorunum.odak = { kat: mekanlar[id].kat, bina: mekanlar[id].bina, kutu: odaKutusu(mekanlar[id].sinir, mekanlar[id].kat) };
       } else gorunum.odak = null;
       for (const o of odalar) o.secili = false;
       gorunumUygula();
     },
     // Kat görünümü: 'tum' ya da kat numarası
     katSec(mod) {
-      gorunum.mod = mod === 'tum' || !(mod < katlar.length) ? 'tum' : Number(mod);
+      const katS = gorunum.bina === 'kampus' ? kampusKatlar.length : katlar.length;
+      gorunum.mod = mod === 'tum' || !(mod < katS) ? 'tum' : Number(mod);
       gorunum.odak = null;
       gorunumUygula();
     },
+    // Bina görünümü: 'genel', 'loft' ya da 'kampus' (kat seçimi tümüne döner)
+    binaSec(bina) {
+      gorunum.bina = ['loft', 'kampus'].includes(bina) ? bina : 'genel';
+      gorunum.mod = 'tum';
+      gorunum.odak = null;
+      for (const o of odalar) o.secili = false;
+      gorunumUygula();
+    },
+    kampusKatlari: () => kampusKatlar.map((k) => ({ ad: k.ad, gorunur: k.grup.visible })),
     sigdir,
     kapasite: () => yer.kapasite,
     katlar: () => katlar.map((k) => ({ ad: k.ad, gorunur: k.grup.visible })),
-    gorunum: () => ({ mod: gorunum.mod, odak: !!gorunum.odak }),
-    mekanlar: () => Object.values(mekanlar).map((m) => ({ id: m.id, ad: m.ad, kat: m.kat })),
+    gorunum: () => ({ mod: gorunum.mod, odak: !!gorunum.odak, bina: gorunum.bina }),
+    mekanlar: () => Object.values(mekanlar).map((m) => ({ id: m.id, ad: m.ad, kat: m.kat, bina: m.bina })),
     kameraDuragan: () => !hedefAktif && !zoomSifirla && cerceve.duragan !== false,
     kameraHali: () => ({ hedefAktif, zoomSifirla, duragan: cerceve.duragan, zoom: kamera.zoom, kalan: kameraHedefi.distanceTo(kontrol.target), kare, t: saatci.getElapsedTime(), sonT, hareketAyar: ayar.hareket, azHareket: azHareket.matches, kayip: renderer.getContext().isContextLost(), hedef: kameraHedefi.toArray(), bakis: kontrol.target.toArray(), sinir, kat: katlar.length }),
     kediDurumu: () => kedi?.durum() ?? null,
@@ -3585,7 +3821,7 @@ async function sahneKur(L, adim) {
     },
     // Oda yerleşimi: kat ve koridor eksenine göre konum (otomatik testler için)
     masalar() {
-      return odalar.map((o) => ({ id: o.ajanId, kat: o.kat, alan: o.kontrol ? 'kontrol' : 'oda', x: Math.round(o.grup.position.x * 1000) / 1000, z: Math.round((o.grup.position.z - yer.zKoridor) * 1000) / 1000 }));
+      return odalar.map((o) => ({ id: o.ajanId, kat: o.kat, alan: o.kampus ? 'kampus' : o.kontrol ? 'kontrol' : 'oda', departman: o.departman ?? null, x: Math.round(o.grup.position.x * 1000) / 1000, z: Math.round((o.grup.position.z - yer.zKoridor) * 1000) / 1000 }));
     },
     // Kamerayı bir noktaya yakınlaştırır (otomatik ekran görüntüleri için)
     yakinlas(x, z, zoom, y = 1) {
@@ -3616,6 +3852,7 @@ async function sahneKur(L, adim) {
       return [...say.values()].sort((a, b) => b.ucgen - a.ucgen).slice(0, n).map((k) => ({ ...k, ucgen: Math.round(k.ucgen) }));
     },
     isikSayisi: () => { let n = 0; kok.traverse((o) => { if (o.isLight && o.visible) n++; }); return n; },
+    yanikIsikSayisi: () => isiklar.filter((l) => l.intensity > 0).length,
   };
   return api;
 }
