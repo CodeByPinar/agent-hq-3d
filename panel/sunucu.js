@@ -16,6 +16,8 @@ import { havaDurumu, havaIzle } from '../src/hava.js';
 import { gorevAta, ONCELIKLER } from '../src/gorevler.js';
 import { mesaiBaslat, mesaiBitir } from '../src/mesai.js';
 import { OfisHatasi, simdi } from '../src/yardimci.js';
+import { etkinlikOzeti, etkinlikGetir } from '../src/etkinlik.js';
+import { beceriHaritasi } from '../src/beceriler.js';
 
 const PORT = Number(process.env.PANEL_PORT) || 3333;
 const PANEL_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +86,8 @@ function goruntu() {
     onaylar: { bekleyen: oku('onaylar').onaylar.filter((o) => o.durum === 'bekliyor').length },
     mesai: { durum: ofis.mesai, baslangic: ofis.baslangic, takvim: takvimAyari() },
     iletisim: canliOzet(),
+    // Claude Code etkinliği (scripts/etkinlik-kaydi.mjs hook'unun kayıtları); kayıt yoksa boş
+    etkinlik: etkinlikOzeti(),
     hava: havaDurumu(),
     sayaclar: {
       toplam: ajanlar.length,
@@ -298,6 +302,16 @@ async function istekIsle(req, res) {
   if (req.method === 'GET' && yol === '/api/iletisim') {
     return json(res, 200, gecmis({ ajan: url.searchParams.get('ajan') || null, limit: 60 }));
   }
+
+  // Claude Code etkinliği (salt okunur): ?ajan=<alt ajan türü> ile süzülür; dosyalar okunan/yazılan yollardır
+  if (req.method === 'GET' && yol === '/api/etkinlik') {
+    const ajan = url.searchParams.get('ajan') || null;
+    if (ajan && !/^[A-Za-z0-9_.:-]{1,64}$/.test(ajan)) throw new IstekHatasi(400, 'Geçersiz ajan.');
+    const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit')) || 200));
+    return json(res, 200, etkinlikGetir({ ajan, limit }));
+  }
+  // Beceri haritası: ajan kayıtları + .claude/agents tanımları (salt okunur)
+  if (req.method === 'GET' && yol === '/api/beceriler') return json(res, 200, beceriHaritasi());
 
   if (req.method === 'GET' && yol === '/api/olaylar') {
     res.writeHead(200, {

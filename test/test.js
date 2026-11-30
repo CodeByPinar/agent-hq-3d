@@ -542,6 +542,106 @@ test('komut bağlanmamış e-posta onayı bir kez geçer', async () => {
   assert.equal(kabuk('Send-MailMessage -To a@b.c', 'PowerShell').kod, 2);
 });
 
+// --- Ekip Merkezi: Claude Code etkinlik kaydı, ekip özeti, beceri haritası ---
+const ETKINLIK = path.join(DATA, 'etkinlik.jsonl');
+function etkinlikHook(girdi) {
+  const s = spawnSync(process.execPath, [path.join(KOK, 'scripts', 'etkinlik-kaydi.mjs')], {
+    input: typeof girdi === 'string' ? girdi : JSON.stringify({ session_id: 'oturum-1', cwd: KOK, ...girdi }),
+    env: { ...ENV, CLAUDE_PROJECT_DIR: KOK },
+    encoding: 'utf8',
+  });
+  return s.status;
+}
+const etkinlikSatirlari = () => (fs.existsSync(ETKINLIK) ? fs.readFileSync(ETKINLIK, 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s)) : []);
+
+test('etkinlik kaydı: araç çağrısı özetlenir, gizli değerler maskelenir, bozuk girdi atlanır', () => {
+  const gizli = ['ghp_', 'a'.repeat(30)].join('');
+  assert.equal(etkinlikHook({ hook_event_name: 'UserPromptSubmit', prompt: `gizli istem ${gizli}` }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: path.join(KOK, 'src', 'gorevler.js') }, tool_response: { icerik: gizli }, duration_ms: 7 }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'SubagentStart', agent_id: 'ag-1', agent_type: 'kodcu' }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', agent_id: 'ag-1', agent_type: 'kodcu', tool_name: 'Bash', tool_input: { command: `curl -H "Authorization: Bearer ${gizli}" x`, description: `token=${gizli} ile dene` } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', agent_id: 'ag-1', agent_type: 'kodcu', tool_name: 'Grep', tool_input: { pattern: 'api_key: sk-1234567890abcdefghij' } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUseFailure', agent_id: 'ag-1', agent_type: 'kodcu', tool_name: 'Edit', tool_input: { file_path: 'panel/index.html' }, error: 'eşleşme yok' }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'WebFetch', tool_input: { url: 'https://ornek.example/yol?anahtar=1' } }), 0);
+  // Açıklamasız komut: baştaki ortam ataması ve adres kimlik bilgisi yazılmaz
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'OPENAI_KEY=abc123def456ghi node x.js' } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'DATABASE_URL=postgres://admin:S3cret@db:5432/x psql' } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'PowerShell', tool_input: { command: '$env:GH_TOKEN="abc"; "C:/araç/gh.exe" auth' } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'PostToolUse', tool_name: 'Grep', tool_input: { pattern: 'redis://kul:Parola9@host OPENAI_KEY=xyz987' } }), 0);
+  assert.equal(etkinlikHook({ hook_event_name: 'Bilinmeyen' }), 0);
+  assert.equal(etkinlikHook('{bozuk'), 0, 'kayıt Claude Code\'u asla durdurmaz');
+  const k = etkinlikSatirlari();
+  assert.deepEqual(k.map((x) => x.olay), ['istem', 'arac', 'baslat', 'arac', 'arac', 'arac', 'arac', 'arac', 'arac', 'arac', 'arac']);
+  assert.deepEqual(k.slice(7).map((x) => x.ozet), ['Komut: node', 'Komut: psql', 'Komut: gh.exe', 'Arıyor: redis://***@host OPENAI_KEY=***']);
+  assert.equal(k[1].ozet, 'Okuyor: src/gorevler.js');
+  assert.deepEqual([k[1].islem, k[1].dosya, k[1].sure_ms, k[1].ajan_id], ['okuma', 'src/gorevler.js', 7, null]);
+  assert.deepEqual([k[3].ajan_id, k[3].ajan_turu, k[3].ozet], ['ag-1', 'kodcu', 'Komut: token=*** ile dene']);
+  assert.equal(k[4].ozet, 'Arıyor: api_key: ***');
+  assert.deepEqual([k[5].hata, k[5].islem, k[5].dosya], [true, 'yazma', 'panel/index.html']);
+  assert.equal(k[6].ozet, 'Web sayfası okuyor: ornek.example');
+  const ham = fs.readFileSync(ETKINLIK, 'utf8');
+  assert.ok(!ham.includes(gizli) && !ham.includes('sk-1234567890') && !ham.includes('gizli istem') && !ham.includes('curl'), 'gizli değer, istem ya da komut yazılmamalı');
+  for (const s of ['abc123def456ghi', 'S3cret', 'Parola9', 'xyz987', 'GH_TOKEN']) assert.ok(!ham.includes(s), `${s} yazılmamalı`);
+});
+
+test('etkinlik özeti: lider ve alt ajan durumları yalnızca kayıtlardan türetilir', async () => {
+  const { ekipOzeti } = await import('../src/etkinlik.js');
+  const t = (dk) => new Date(Date.UTC(2026, 10, 30, 10, dk)).toISOString();
+  const simdi = Date.UTC(2026, 10, 30, 10, 10);
+  const k = (dk, ek) => ({ zaman: t(dk), oturum: 'o1', klasor: 'proje', ajan_id: null, ajan_turu: null, ...ek });
+  const kayitlar = [
+    k(0, { olay: 'istem', ozet: 'Yeni istek aldı' }),
+    k(1, { olay: 'arac', arac: 'Read', ozet: 'Okuyor: a.js' }),
+    k(2, { olay: 'baslat', ajan_id: 'x', ajan_turu: 'kodcu' }),
+    k(3, { olay: 'arac', ajan_id: 'x', ajan_turu: 'kodcu', arac: 'Edit', ozet: 'Düzenliyor: b.js', hata: true }),
+    k(4, { olay: 'baslat', ajan_id: 'y', ajan_turu: 'Explore' }),
+    k(5, { olay: 'arac', ajan_id: 'y', ajan_turu: 'Explore', arac: 'Glob', ozet: 'Dosya arıyor: *.js' }),
+    k(6, { olay: 'bitir', ajan_id: 'y', ajan_turu: 'Explore' }),
+  ];
+  let [o] = ekipOzeti(kayitlar, simdi);
+  assert.deepEqual([o.lider.durum, o.lider.arac_sayisi, o.lider.simdi, o.lider.bekledigi], ['çalışıyor', 1, 'Okuyor: a.js', ['kodcu']]);
+  assert.deepEqual(o.alt_ajanlar.map((a) => [a.tur, a.durum, a.arac_sayisi, a.hata_sayisi, a.simdi]),
+    [['kodcu', 'çalışıyor', 1, 1, 'Düzenliyor: b.js'], ['Explore', 'bitti', 1, 0, 'Dosya arıyor: *.js']]);
+  // Sinyal kesilen alt ajan "sessiz" olur; liderin Stop kaydı "bitti" yapar
+  [o] = ekipOzeti(kayitlar, simdi + 30 * 60000);
+  assert.deepEqual([o.lider.durum, o.alt_ajanlar.find((a) => a.tur === 'kodcu').durum], ['sessiz', 'sessiz']);
+  [o] = ekipOzeti([...kayitlar, k(9, { olay: 'bitir', ajan_id: 'x', ajan_turu: 'kodcu' }), k(10, { olay: 'dur' })], simdi);
+  assert.deepEqual([o.lider.durum, ...o.alt_ajanlar.map((a) => a.durum)], ['bitti', 'bitti', 'bitti']);
+  // 24 saatten eski oturum ve boş kayıt listesi ekipte görünmez
+  assert.deepEqual(ekipOzeti(kayitlar, simdi + 25 * 3600000), []);
+  assert.deepEqual(ekipOzeti([], simdi), []);
+});
+
+test('beceri haritası: ajan tanımları okunur; süzgeç ekip, ajan, beceri ve bilgi düğümlerini daraltır', async () => {
+  const { onBilgiCoz } = await import('../src/beceriler.js');
+  assert.deepEqual(onBilgiCoz('---\nname: kodcu\ndescription: Kod yazar\ntools: Read, Edit\n---\nGövde'), { name: 'kodcu', description: 'Kod yazar', tools: 'Read, Edit' });
+  assert.equal(onBilgiCoz('ön bilgi yok'), null);
+  const { haritaVerisi, haritaSvg, bilgiAnahtari } = await import('../panel/moduller/beceri-haritasi.js');
+  assert.deepEqual(['README.md', 'src/a.js', 'panel/moduller/x.js', '…/b/c.txt'].map(bilgiAnahtari), ['README.md', 'src/', 'panel/moduller/', '…/b/']);
+  const ajanlar = [
+    { id: 'kodcu', ad: 'Kodcu', yetenekler: ['kod', 'test'], calisma_alani: 'oda' },
+    { id: 'php-api', ad: 'Atlas', yetenekler: ['php', 'kod'], calisma_alani: 'kampus', departman: 'backend', ekip_rolu: 'lider' },
+  ];
+  const ekipAdi = (a) => (a.calisma_alani === 'kampus' ? { anahtar: `kampus:${a.departman}`, ad: 'Backend' } : { anahtar: 'loft', ad: 'Loft Ofis' });
+  const kayitlar = [
+    { olay: 'arac', islem: 'yazma', dosya: 'src/a.js', ajan_id: 'x', ajan_turu: 'kodcu', zaman: '2026-11-30T10:00:00Z' },
+    { olay: 'arac', islem: 'okuma', dosya: 'README.md', ajan_id: null, ajan_turu: null, zaman: '2026-11-30T10:01:00Z' },
+    { olay: 'arac', islem: 'arama', dosya: null, ajan_id: 'x', ajan_turu: 'kodcu', zaman: '2026-11-30T10:02:00Z' },
+  ];
+  const tum = haritaVerisi({ ajanlar, kayitlar, ekipAdi });
+  assert.deepEqual(tum.sayilar, { ekip: 2, ajan: 2, beceri: 3, bilgi: 2 });
+  assert.equal(tum.dugumler.find((d) => d.tur === 'beceri').etiket, 'kod', 'en yaygın beceri önce');
+  assert.ok(tum.kenarlar.some((k) => k.a === 'lider' && k.b === 'bilgi:README.md'), 'liderin eriştiği bilgi süzgeçsiz görünümde');
+  assert.deepEqual(tum.kanitlar.map((k) => k.dosya), ['README.md', 'src/a.js']);
+  const backend = haritaVerisi({ ajanlar, kayitlar, ekipAdi }, { ekip: 'kampus:backend' });
+  assert.deepEqual(backend.sayilar, { ekip: 1, ajan: 1, beceri: 2, bilgi: 0 });
+  const kodcu = haritaVerisi({ ajanlar, kayitlar, ekipAdi }, { ajan: 'kodcu' });
+  assert.deepEqual(kodcu.dugumler.filter((d) => d.tur === 'bilgi').map((d) => d.id), ['bilgi:src/']);
+  const svg = haritaSvg(kodcu, (s) => String(s).replace(/[&<>"']/g, ''), 'ajan:kodcu');
+  assert.match(svg, /^<svg class="harita-svg"[\s\S]*data-id="ajan:kodcu"[\s\S]*<\/svg>$/);
+  assert.match(svg, /class="hd ajan secili"/);
+});
+
 // --- Çalıştır ---
 let gecen = 0;
 const kalanlar = [];

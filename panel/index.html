@@ -474,6 +474,14 @@
           <svg class="acilir" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
         </button>
         <div class="alt-liste" id="mGorevListe"><div></div></div>
+        <button class="menu-oge" type="button" data-genis="ekip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M12 8v3.5M12 11.5 6.5 15.200M12 11.5l5.500 3.700"/></svg>
+          Ekip ve Etkinlik<span class="bos"></span><span class="adet" id="mEkipAdet" title="Claude Code'da çalışan lider ve alt ajan sayısı">–</span>
+        </button>
+        <button class="menu-oge" type="button" data-genis="harita">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="19.5" cy="12" r="2"/><path d="M6.300 11 10.200 7M6.300 13l3.900 4M13.800 7l3.900 4M13.800 17l3.900-4"/></svg>
+          Beceri Haritası
+        </button>
         <button class="menu-oge" type="button" data-mekan="iletisim">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1zM8 10h8M8 13h5"/></svg>
           İletişim
@@ -516,6 +524,8 @@
 </script>
 <script type="module">
 import { KAMPUS_KATLARI, KAMPUS_KAT_ADLARI, ODA_ACIKLAMALARI, DEPARTMANLAR } from '/moduller/kampus-plan.js';
+import { ekipMerkeziKur } from '/moduller/ekip-merkezi.js';
+import { ogrenmeKur } from '/moduller/ogrenme.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -613,6 +623,8 @@ function uygula(yeni) {
     if (seciliMekan === 'iletisim') iletisimiYukle();
   }
   ofis3d?.guncelle(yeni);
+  ekipMerkezi.guncelle(yeni);
+  ogrenme.guncelle(yeni);
   if (acilacakAjan && yeni.ajanlar.some((a) => a.id === acilacakAjan)) {   // yeni eklenen ajanın paneli
     const id = acilacakAjan;
     acilacakAjan = null;
@@ -673,6 +685,10 @@ function headerGuncelle(yeni) {
   $('mOnayAdet').textContent = bekleyen;
   $('mOnayAdet').classList.toggle('uyari', bekleyen > 0);
 
+  // Claude Code'da şu an çalışan lider ve alt ajanlar (etkinlik kaydından)
+  const ekipCalisan = (yeni.etkinlik?.ekip ?? []).reduce((t, s) => t + (s.lider?.durum === 'çalışıyor') + s.alt_ajanlar.filter((a) => a.durum === 'çalışıyor').length, 0);
+  $('mEkipAdet').textContent = yeni.etkinlik?.toplam ? ekipCalisan : '–';
+
   // Menüdeki ajan ve görev listeleri
   $('mAjanAdet').textContent = yeni.sayaclar.toplam;
   $('mGorevAdet').textContent = yeni.sayaclar.aktif_gorev;
@@ -705,6 +721,12 @@ profilMenu.addEventListener('click', (e) => {
   if (baslik) {                                // Ajanlar / Görevler alt listesini aç-kapat
     const acik = $(baslik.dataset.alt).classList.toggle('acik');
     baslik.setAttribute('aria-expanded', String(acik));
+    return;
+  }
+  const genis = e.target.closest('[data-genis]');
+  if (genis) {                                 // Ekip Merkezi: ekip görünümü ya da beceri haritası
+    menuAyarla(false);
+    ekipMerkezi.ac(genis.dataset.genis);
     return;
   }
   const mekan = e.target.closest('[data-mekan]');
@@ -775,7 +797,7 @@ async function onaylariYukle() {
 }
 
 // Görüntü ayarları tarayıcıda saklanır
-const ayarlar = { yansima: true, isilti: true, hareket: true };
+const ayarlar = { yansima: true, isilti: true, hareket: true, ogrenme: true };
 try {
   Object.assign(ayarlar, JSON.parse(localStorage.getItem('pinarhq-ayarlar') || '{}'));
 } catch {
@@ -966,7 +988,10 @@ function mekanIcerigi() {
       <section class="bolum">
         <h3>Ajanlar</h3>
         <div class="liste">${durum.ajanlar.map(ajanSatiri).join('') || '<p class="bos">Kayıtlı ajan yok.</p>'}</div>
-        <button class="dugme" data-mekan="yeniAjan" style="margin-top:8px">+ Yeni ajan ekle</button>
+        <div class="satir" style="margin-top:8px">
+          <button class="dugme" data-mekan="yeniAjan">+ Yeni ajan ekle</button>
+          <button class="dugme" data-genis="ekip">Ekip ve etkinlik</button>
+        </div>
       </section>
       <section class="bolum">
         <h3>Oda</h3>
@@ -1054,6 +1079,10 @@ function mekanIcerigi() {
         ${anahtar('yansima', 'Zemin yansımaları', 'Kapatmak düşük güçlü cihazlarda akıcılığı artırır.')}
         ${anahtar('isilti', 'Neon ışıltısı', 'Işıklı yüzeylerin çevresindeki parlama.')}
         ${anahtar('hareket', 'Animasyonlar', 'Karakterler, kedi, ekranlar ve kamera geçişleri.')}
+      </section>
+      <section class="bolum">
+        <h3>İş sonrası öğrenme</h3>
+        ${anahtar('ogrenme', 'Proje notları önerisi', 'Bir görev tamamlanınca köşede kart açılır; 30 sn sonra (ya da "Şimdi çalıştır" ile) boştaki raporcuya notları güncelleme görevi atanır.')}
       </section>
       <section class="bolum">
         <h3>Sistem</h3>
@@ -1211,6 +1240,7 @@ function ajanIcerigi() {
         <span class="rozet" style="--c:${d.renk}"><i></i>${esc(d.ad)}</span>
         <span class="not" style="margin-left:8px">${esc(gecenSure(a.guncelleme))}</span>
         <p class="not" id="aktorMetin" style="margin-top:8px;font-size:13px;color:#c6cbe8">${esc(ofis3d?.aktorBilgi(a.id)?.metin ?? '')}</p>
+        <button class="dugme" data-genis="sohbet" style="margin-top:8px;width:100%">Sohbet, etkinlik ve dosyalar</button>
       </section>
       <section class="bolum">
         <h3>Aktif görev</h3>
@@ -1275,6 +1305,8 @@ function paneliCiz() {
 
 let silOnayi = 0;
 $('detay').addEventListener('click', (e) => {
+  const genis = e.target.closest('[data-genis]');
+  if (genis) return genis.dataset.genis === 'sohbet' ? seciliId && ekipMerkezi.ac('sohbet', seciliId) : ekipMerkezi.ac(genis.dataset.genis);
   const mekan = e.target.closest('[data-mekan]');
   if (mekan) return mekanPaneliAc(mekan.dataset.mekan);
   const ajan = e.target.closest('[data-ajan]');
@@ -1365,12 +1397,14 @@ $('detay').addEventListener('change', (e) => {
     // saklanamazsa yalnızca bu oturumda geçerli olur
   }
   ofis3d?.ayarUygula(ayarlar);
+  if (ad === 'ogrenme') ogrenme.ayarDegisti();
 });
 let acilacakAjan = null;
 
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (menuAcik()) {
+  if (ekipMerkezi.acikMi()) ekipMerkezi.kapat();
+  else if (menuAcik()) {
     menuAyarla(false);
     profilDugme.focus();
   } else if ($('odaListe').classList.contains('acik')) odaListesiAyarla(false);
@@ -1458,6 +1492,18 @@ function ustYukseklik() {
 new ResizeObserver(ustYukseklik).observe($('ust'));
 new ResizeObserver(() => ofis3d?.sigdir()).observe($('detay'));
 ustYukseklik();
+
+// ---------- Ekip Merkezi ve iş sonrası öğrenme (moduller/ekip-merkezi.js, moduller/ogrenme.js) ----------
+const ekipAdi = (a) => {
+  if (a.calisma_alani === 'kampus') return { anahtar: `kampus:${a.departman}`, ad: DEPARTMANLAR.find((x) => x.id === a.departman)?.ad ?? a.departman };
+  return a.calisma_alani === 'kontrol-merkezi' ? { anahtar: 'kontrol-merkezi', ad: 'Kontrol Merkezi' } : { anahtar: 'loft', ad: 'Loft Ofis' };
+};
+const ekipMerkezi = ekipMerkeziKur({
+  esc, gonder, bildir, gecenSure, saat, durumBilgisi, basHarfler, ekipAdi, paneliKapat,
+  durumAl: () => durum,
+  ajanRengi: (id) => AJAN_RENKLERI[Math.max(0, durum?.ajanlar.findIndex((a) => a.id === id) ?? 0) % AJAN_RENKLERI.length],
+});
+const ogrenme = ogrenmeKur({ esc, gonder, bildir, ayarlar, durumAl: () => durum });
 
 baglan();
 
@@ -3857,7 +3903,7 @@ async function sahneKur(L, adim) {
   };
   return api;
 }
-window.__ofis = { get durum() { return durum; }, get seciliId() { return seciliId; }, get sahne() { return ofis3d; } };
+window.__ofis = { get durum() { return durum; }, get seciliId() { return seciliId; }, get sahne() { return ofis3d; }, ekip: ekipMerkezi, ogrenme };
 </script>
 </body>
 </html>
