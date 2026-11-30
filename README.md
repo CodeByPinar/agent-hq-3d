@@ -215,6 +215,42 @@ Varlık kaynakları:
 
 Kedi, masa, koltuk, monitör, kapı, bölme, merdiven, şehir ve holografik öğeler kod içinde üretilir.
 
+### Ekip Merkezi
+
+Profil menüsündeki **Ekip ve Etkinlik** ve **Beceri Haritası** ögeleri geniş bir cam panel açar:
+
+- **Ekip:** Claude Code'daki lider ajan (ana oturum, Genel Yönetici) ve alt ajanları oturum oturum listelenir: rol etiketi, ad, şu an ne yaptığı ("Okuyor: panel/index.html", "Arıyor: …"), araç çağrısı sayısı, Çalışıyor / Bitti / Sessiz (15 dakikadır kayıt gelmeyen). Yanda son etkinlik akışı.
+- **Sohbet:** Ajan panelindeki "Sohbet, etkinlik ve dosyalar" düğmesi ya da ekipteki ajan satırı açar. **Mesajlar** iletişim kayıtlarını ve görevleri, **Etkinlik** o ajanın Claude Code araç çağrılarını, **Dosyalar** okuduğu ve yazdığı dosyaları gösterir. Alttaki "Ajana bir iş verin…" kutusu görev atar (`ajan_gorevlendir` ile aynı `gorevAta` yolu) ya da mesaj gönderir.
+- **Beceri haritası:** Lider → ekip → ajan → beceri → erişilen bilgi düğümleri (SVG, kütüphanesiz). Beceriler `data/agents.json` yeteneklerinden, ajan açıklaması ve araçları `.claude/agents/*.md` tanımından, bilgi düğümleri etkinlikteki dosya klasörlerinden gelir. Ekibe ve ajana göre süzülür; "Son kanıtlar" listesi hangi ajanın hangi dosyaya eriştiğini gösterir.
+- **İş sonrası öğrenme:** Bir görev tamamlanınca sağ altta "Proje notları güncellensin mi?" kartı açılır. 30 saniyelik geri sayım bitince ya da "Şimdi çalıştır" ile boştaki raporcuya (yoksa asistan, proje-yonetimi) `raporlar/proje-notlari.md` dosyasını güncelleme görevi atanır; "10 dk ertele" kartı on dakika sonra yeniden açar. Sistem Ayarları › İş sonrası öğrenme ile kapatılır.
+
+Ekip, etkinlik ve dosyalar yalnızca gerçek kayıtlardan gelir; kayıt yoksa "Henüz etkinlik yok" yazar. Kayıtları `scripts/etkinlik-kaydi.mjs` hook'u `data/etkinlik.jsonl` dosyasına (satır başına bir JSON, 2 MB'ı geçince son 4000 satır tutulur) yazar. Araç girdisinin tamamı yazılmaz: yalnızca kısa özet (dosya yolu, arama deseni, komutun açıklaması ya da program adı) tutulur; anahtar, token ve parola görünümlü değerler maskelenir; dosya içerikleri, komut çıktıları ve istem metinleri hiç yazılmaz. Hook hiçbir durumda Claude Code'u durdurmaz.
+
+Kaydı açmak için `.claude/settings.json` içindeki `"hooks"` nesnesine şu olayları ekleyin (onay kapısı dosyası korumalı olduğu için bunu siz eklersiniz; yeni oturumda etkinleşir):
+
+```json
+"PostToolUse":        [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }],
+"PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }],
+"SubagentStart":      [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }],
+"SubagentStop":       [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }],
+"UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }],
+"Stop":               [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/etkinlik-kaydi.mjs\"", "async": true }] }]
+```
+
+Hook `.env` okumaz: `.env` içinde `SANAL_OFIS_DATA_DIR` ayarladıysanız aynı değeri Claude Code ortamına da verin (ör. `settings.json` › `"env"`), yoksa kayıtlar `data/` klasörüne yazılır ve panel göremez. Öğrenme kartı mesai kapalıyken ya da uygun ajan boşta değilken geri saymaz; başarısız bir deneme aynı koşulda kendiliğinden tekrarlanmaz. Panel iki sekmede açıksa kart iki sekmede de görünür; birinden çalıştırmak yeterlidir.
+
+Alt ajan, hook girdisindeki `agent_id` ve `agent_type` alanlarından tanınır; `agent_type` bir PINAR HQ ajan kimliğiyse (ör. `kodcu`) etkinlik o ajanın sohbet panelinde de görünür. `UserPromptSubmit` ve `Stop` liderin işe başladığı ve yanıtı bitirdiği anı verir; eklenmezse lider durumu yalnızca araç çağrılarından çıkarılır.
+
+| Modül | İçerik |
+|-------|--------|
+| `moduller/ekip-merkezi.js` | Geniş panel: ekip görünümü, sohbet sekmeleri, görev/mesaj kutusu |
+| `moduller/beceri-haritasi.js` | Harita verisi (süzme, kanıtlar) ve SVG yerleşimi |
+| `moduller/ogrenme.js` | İş sonrası öğrenme kartı ve geri sayım |
+| `src/etkinlik.js` | `etkinlik.jsonl` okuma (dosya sonu, önbellekli), ekip özeti, ajan etkinliği ve dosyaları |
+| `src/beceriler.js` | Ajan kayıtları ile `.claude/agents` tanımlarını birleştirir |
+
+Uçlar (salt okunur): `GET /api/etkinlik?ajan=<kimlik>&limit=<n>`, `GET /api/beceriler`; ekip özeti `/api/olaylar` SSE akışındaki `etkinlik` alanıyla gelir.
+
 ## Araçlar
 
 | Araç | Ne yapar | Girdi |
@@ -250,6 +286,7 @@ Dosyalar ilk çalıştırmada otomatik oluşur:
 | `data/tasks.json` | Görev kayıtları |
 | `data/approvals.json` | Onay istekleri ve kararları |
 | `data/communications.json` | Mesajlar, aramalar, toplantılar ve ziyaretler |
+| `data/etkinlik.jsonl` | Claude Code etkinlik kaydı (hook etkinse; bkz. Ekip Merkezi) |
 | `yedek/` | Tarihli dosya yedekleri |
 
 Ajan durumu yalnızca `src/ajan-durum.js` üzerinden değişir (`calismayaBasla`, `isiBitir`, `durumAyarla`, `ajanEkle`, `ajanSil`). Bu modül her değişikliği hem `agents.json` hem `office_state.json` dosyasına yazar.
@@ -309,6 +346,9 @@ panel/index.html       3B ofis arayüzü: header, paneller, sahne çekirdeği
 panel/moduller/        loft modülleri: mimari, yönetici odası, kedi, toplantı, gaming, mola, ortak alanlar
 panel/varliklar/       indirilen modeller, dokular, ortam haritası
 scripts/varliklari-indir.mjs   varlık indirme betiği
+scripts/etkinlik-kaydi.mjs     Claude Code etkinlik kaydı hook'u (Ekip Merkezi)
+src/etkinlik.js        etkinlik kayıtlarını okur, ekip özetini çıkarır
+src/beceriler.js       beceri haritası verisi
 src/dis-islem.js       komut sınıflandırma kuralları
 src/araclar/           her araç grubu ayrı modül
 test/test.js           uçtan uca testler

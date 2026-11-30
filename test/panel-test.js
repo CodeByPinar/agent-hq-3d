@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -179,6 +179,11 @@ async function sekmeAc() {
   await sekme.komut('Runtime.enable');
   await sekme.komut('Log.enable');
   await sekme.komut('Page.enable');
+  // İş sonrası öğrenme kartı testlerde varsayılan kapalı (geri sayım başka testlerin görevlerine karışmasın);
+  // kendi testinde Sistem Ayarları'ndan açılır.
+  await sekme.komut('Page.addScriptToEvaluateOnNewDocument', {
+    source: 'try { if (!localStorage.getItem("pinarhq-ayarlar")) localStorage.setItem("pinarhq-ayarlar", JSON.stringify({ ogrenme: false })); } catch {}',
+  });
   return sekme;
 }
 
@@ -264,8 +269,29 @@ test('hata durumundaki ajana görev atanamaz; hata temizlenir', async () => {
   assert.equal(ajan(await durumAl(), 'raporcu').durum, 'boşta');
 });
 
+// Claude Code etkinlik kaydı: testte gerçek hook betiği geçici veri dizinine yazar
+function etkinlikYaz(girdi) {
+  const s = spawnSync(process.execPath, [path.join(KOK, 'scripts', 'etkinlik-kaydi.mjs')], {
+    input: JSON.stringify({ session_id: 'test-oturumu-1234', cwd: KOK, ...girdi }), env: { ...ENV, CLAUDE_PROJECT_DIR: KOK }, encoding: 'utf8',
+  });
+  assert.equal(s.status, 0, s.stderr);
+}
+test('etkinlik ve beceri API\'si salt okunur; kayıt yokken etkinlik uydurulmaz', async () => {
+  const e = await fetch(`${TABAN}/api/etkinlik`).then((r) => r.json());
+  assert.deepEqual(e, { toplam: 0, kayitlar: [], dosyalar: [] });
+  const d = await durumAl();
+  assert.deepEqual([d.etkinlik.toplam, d.etkinlik.ekip, d.etkinlik.son], [0, [], []]);
+  assert.equal((await fetch(`${TABAN}/api/etkinlik?ajan=${encodeURIComponent('<x>')}`)).status, 400);
+  assert.equal((await post('/api/etkinlik', {})).kod, 404, 'etkinlik panelden yazılamaz');
+  const b = await fetch(`${TABAN}/api/beceriler`).then((r) => r.json());
+  const kodcu = b.ajanlar.find((a) => a.id === 'kodcu');
+  assert.deepEqual(kodcu.yetenekler, ['kod', 'hata ayıklama', 'kod inceleme', 'bakım']);
+  assert.equal(kodcu.tanim.dosya, '.claude/agents/kodcu.md');
+  assert.ok(kodcu.tanim.araclar.includes('Edit'));
+});
+
 // Tarayıcı testleri
-const hazir = `(() => {
+const hazir =`(() => {
   if (window.__ofisHata) throw new Error(window.__ofisHata);
   return !!(window.__ofis && window.__ofis.sahne && window.__ofis.durum && document.getElementById("baglanti").classList.contains("canli"));
 })()`;
@@ -823,6 +849,193 @@ test('gökyüzü: gerçek saate göre gece ve gündüz; hava ölçümüne göre 
   await sahne('gokZorla(null)');
 });
 
+// --- Ekip Merkezi: ekip görünümü, sohbet paneli, beceri haritası, iş sonrası öğrenme ---
+const emMetin = (id = 'ekipMerkezi') => sekme.calistir(`document.getElementById(${JSON.stringify(id)}).innerText`);
+const tikla = (secici) => sekme.calistir(`document.querySelector(${JSON.stringify(secici)}).click()`);
+const emHali = () => sekme.calistir('window.__ofis.ekip.hali()');
+async function ajanHazirla(id) {
+  const d = await durumAl();
+  if (d.mesai.durum !== 'açık') assert.equal((await post('/api/mesai', { islem: 'baslat' })).kod, 200);
+  const a = ajan(d, id);
+  if (a.aktif_gorev) assert.equal((await post(`/api/ajanlar/${id}/durdur`, { tamamlandi: false })).kod, 200);
+  else if (a.durum !== 'boşta') assert.equal((await post(`/api/ajanlar/${id}/durum`, { durum: 'boşta' })).kod, 200);
+}
+
+test('masaüstü: ekip merkezi menüden açılır; kayıt yokken "Henüz etkinlik yok"', async () => {
+  await sekme.calistir('document.querySelector("#detay.acik [data-islem=kapat]")?.click()');
+  await tikla('#profilDugme');
+  await tikla('#profilMenu [data-genis=ekip]');
+  await kosulBekle(() => sekme.calistir('document.getElementById("ekipMerkezi").classList.contains("acik")'), 3000, 'ekip merkezinin açılması');
+  assert.match(await emMetin(), /Ekip Merkezi[\s\S]*Henüz etkinlik yok[\s\S]*scripts\/etkinlik-kaydi\.mjs/);
+  assert.equal(await metin('mEkipAdet'), '–');
+  assert.equal(await sekme.calistir('document.querySelectorAll("#ekipMerkezi .uye").length'), 0, 'kayıt yokken ajan uydurulmaz');
+});
+
+test('masaüstü: ekip merkezi — Claude Code lider ve alt ajanları hook kayıtlarından canlı listelenir', async () => {
+  const gizli = ['ghp_', 'b'.repeat(30)].join('');
+  etkinlikYaz({ hook_event_name: 'UserPromptSubmit', prompt: 'istem metni yazılmaz' });
+  etkinlikYaz({ hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: path.join(KOK, 'CLAUDE.md') } });
+  etkinlikYaz({ hook_event_name: 'SubagentStart', agent_id: 'ag-k', agent_type: 'kodcu' });
+  etkinlikYaz({ hook_event_name: 'PostToolUse', agent_id: 'ag-k', agent_type: 'kodcu', tool_name: 'Read', tool_input: { file_path: path.join(KOK, 'src', 'gorevler.js') } });
+  etkinlikYaz({ hook_event_name: 'PostToolUse', agent_id: 'ag-k', agent_type: 'kodcu', tool_name: 'Edit', tool_input: { file_path: path.join(KOK, 'src', 'gorevler.js') }, duration_ms: 12 });
+  etkinlikYaz({ hook_event_name: 'SubagentStart', agent_id: 'ag-e', agent_type: 'Explore' });
+  etkinlikYaz({ hook_event_name: 'PostToolUse', agent_id: 'ag-e', agent_type: 'Explore', tool_name: 'Bash', tool_input: { command: `echo ${gizli}`, description: 'Sürümü kontrol et' } });
+  etkinlikYaz({ hook_event_name: 'SubagentStop', agent_id: 'ag-e', agent_type: 'Explore' });
+  await kosulBekle(async () => /Komut: Sürümü kontrol et/.test(await emMetin()), 6000, 'etkinliğin SSE ile panele gelmesi');
+  const uyeler = () => sekme.calistir(`[...document.querySelectorAll('#ekipMerkezi .uye')].map((u) => ({
+    rol: u.querySelector('.rol').textContent, ad: u.querySelector('.ad').firstChild.textContent, durum: u.querySelector('.durum-p').textContent,
+    simdi: u.querySelector('.simdi').textContent, sayi: u.querySelector('.sayi b').textContent, sohbet: u.dataset.sohbet ?? null }))`);
+  assert.deepEqual(await uyeler(), [
+    { rol: 'Lider', ad: 'Genel Yönetici', durum: 'Çalışıyor', simdi: 'Okuyor: CLAUDE.md · alt ajanı bekliyor', sayi: '1', sohbet: null },
+    { rol: 'Alt ajan', ad: 'Kodcu', durum: 'Çalışıyor', simdi: 'Düzenliyor: src/gorevler.js', sayi: '2', sohbet: 'kodcu' },
+    { rol: 'Alt ajan', ad: 'Explore', durum: 'Bitti', simdi: 'Komut: Sürümü kontrol et', sayi: '1', sohbet: null },
+  ]);
+  assert.equal(await metin('mEkipAdet'), '2');
+  const t = await emMetin();
+  assert.match(t, /oturum test-otu/);
+  assert.ok(!t.includes(gizli) && !t.includes('istem metni'), 'gizli değer ve istem metni görünmemeli');
+  await bekle(600);
+  await sekme.ekranGoruntusu('ekip-merkezi.png');
+  // Alt ajan ve lider bitince durumlar "Bitti" olur
+  etkinlikYaz({ hook_event_name: 'SubagentStop', agent_id: 'ag-k', agent_type: 'kodcu' });
+  etkinlikYaz({ hook_event_name: 'Stop' });
+  await kosulBekle(async () => (await uyeler()).every((u) => u.durum === 'Bitti'), 6000, 'durumların "Bitti" olması');
+  assert.equal(await metin('mEkipAdet'), '0');
+});
+
+test('masaüstü: sohbet paneli — mesajlar, etkinlik ve dosyalar; kutudan görev ve mesaj verilir', async () => {
+  await ajanHazirla('kodcu');
+  assert.equal((await post('/api/mesajlar', { alici: 'kodcu', metin: 'Etkinlik panelini gözden geçir' })).kod, 200);
+  await tikla('#ekipMerkezi [data-sohbet=kodcu]');
+  const govde = () => emMetin('emGovde');
+  await kosulBekle(async () => (await emHali()).mod === 'sohbet' && /Etkinlik panelini gözden geçir/.test(await govde()), 5000, 'sohbet mesajları');
+  assert.equal(await sekme.calistir('document.querySelector("#emBas h2").textContent'), 'Kodcu');
+  assert.equal(await sekme.calistir('document.getElementById("emMetin").placeholder'), 'Ajana bir iş verin…');
+
+  await tikla('#emBas [data-sekme=etkinlik]');
+  await kosulBekle(async () => /Düzenliyor: src\/gorevler\.js[\s\S]*Okuyor: src\/gorevler\.js[\s\S]*Başladı: kodcu/.test(await govde()), 3000, 'etkinlik sekmesi');
+  assert.ok(!/CLAUDE\.md/.test(await govde()), 'yalnızca bu ajanın kayıtları');
+  await tikla('#emBas [data-sekme=dosyalar]');
+  await kosulBekle(() => sekme.calistir('!!document.querySelector(".dosya-tablo")'), 3000, 'dosyalar sekmesi');
+  assert.deepEqual(await sekme.calistir('[...document.querySelectorAll(".dosya-tablo tbody tr")].map((tr) => [...tr.cells].slice(0, 3).map((c) => c.textContent))'), [['src/gorevler.js', '1', '1']]);
+
+  // Görev: panelin görev ucu (ajan_gorevlendir ile aynı gorevAta yolu)
+  await tikla('#emBas [data-sekme=mesajlar]');
+  await kosulBekle(() => sekme.calistir('document.querySelector("[data-kip=gorev]")?.getAttribute("aria-pressed") === "true"'), 3000, 'görev kipi');
+  const gonderMetin = (m) => sekme.calistir(`(() => { const t = document.getElementById('emMetin'); t.value = ${JSON.stringify(m)}; document.getElementById('emAlt').requestSubmit(); })()`);
+  await gonderMetin("Etkinlik kaydını README'ye ekle");
+  await kosulBekle(async () => ajan(await durumAl(), 'kodcu').aktif_gorev?.baslik === "Etkinlik kaydını README'ye ekle", 4000, 'sohbetten görev atanması');
+  await kosulBekle(async () => /Görev verildi[\s\S]*Etkinlik kaydını README'ye ekle/.test(await govde()), 4000, 'görevin sohbette görünmesi');
+  // Ajan çalışırken kutu mesaj kipine geçer
+  await kosulBekle(() => sekme.calistir('document.querySelector("[data-kip=mesaj]")?.getAttribute("aria-pressed") === "true"'), 3000, 'mesaj kipi');
+  await gonderMetin('Bitince haber ver');
+  await kosulBekle(async () => (await fetch(`${TABAN}/api/iletisim?ajan=kodcu`).then((r) => r.json())).mesajlar[0]?.metin === 'Bitince haber ver', 4000, 'sohbetten mesaj');
+  await kosulBekle(async () => /Bitince haber ver/.test(await govde()), 4000, 'mesajın sohbette görünmesi');
+  await bekle(500);
+  await sekme.ekranGoruntusu('sohbet.png');
+  assert.equal((await post('/api/ajanlar/kodcu/durdur', { tamamlandi: false })).kod, 200);
+});
+
+test('masaüstü: beceri haritası — lider, ekip, ajan, beceri ve bilgi düğümleri; süzme ve son kanıtlar', async () => {
+  await tikla('#emBas [data-mod=ekip]');
+  await tikla('#emBas [data-mod=harita]');
+  await kosulBekle(() => sekme.calistir('!!document.querySelector("#ekipMerkezi .harita-svg")'), 5000, 'haritanın çizilmesi');
+  const dugumler = () => sekme.calistir('[...document.querySelectorAll("#ekipMerkezi .hd")].map((x) => x.dataset.id)');
+  const hepsi = await dugumler();
+  for (const id of ['lider', 'ekip:loft', 'ajan:kodcu', 'ajan:arastirmaci', 'ajan:raporcu', 'beceri:kod', 'bilgi:src/', 'bilgi:CLAUDE.md']) assert.ok(hepsi.includes(id), `${id} düğümü yok`);
+  // Başlık CSS ile büyük harfe çevrilir; Türkçe "ı" → "I" düzenli ifadenin /i bayrağıyla eşleşmez
+  assert.match(await emMetin(), /SON KANITLAR[\s\S]*src\/gorevler\.js[\s\S]*CLAUDE\.md/);
+  // Düğüme gelince bağlantılar vurgulanır
+  await sekme.calistir('document.querySelector(\'.hd[data-id="ajan:kodcu"]\').dispatchEvent(new PointerEvent("pointerover", { bubbles: true }))');
+  assert.ok(await sekme.calistir('document.querySelector(".harita-svg").classList.contains("odak") && document.querySelectorAll(".harita-svg .hk.yak").length >= 5'));
+  // Ajana tıklayınca süzülür
+  await sekme.calistir('document.querySelector(\'.hd[data-id="ajan:kodcu"]\').dispatchEvent(new MouseEvent("click", { bubbles: true }))');
+  await kosulBekle(async () => (await emHali()).filtre.ajan === 'kodcu', 3000, 'ajan süzgeci');
+  const suzulmus = await dugumler();
+  assert.deepEqual(suzulmus.filter((id) => !id.startsWith('beceri:')), ['lider', 'ekip:loft', 'ajan:kodcu', 'bilgi:src/']);
+  assert.equal(suzulmus.filter((id) => id.startsWith('beceri:')).length, 4);
+  assert.match(await emMetin(), /Araçlar: Read, Edit[\s\S]*\.claude\/agents\/kodcu\.md[\s\S]*Sohbeti aç/);
+  assert.equal(await sekme.calistir('document.getElementById("emAjan").value'), 'kodcu');
+  await bekle(400);
+  await sekme.ekranGoruntusu('beceri-haritasi.png');
+  // Lider düğümü süzgeci temizler
+  await sekme.calistir('document.querySelector(\'.hd[data-id="lider"]\').dispatchEvent(new MouseEvent("click", { bubbles: true }))');
+  await kosulBekle(async () => (await emHali()).filtre.ajan === '', 3000, 'süzgecin temizlenmesi');
+  await tikla('#emBas [data-em=kapat]');
+  await kosulBekle(async () => !(await sekme.calistir('document.getElementById("ekipMerkezi").classList.contains("acik")')), 3000, 'ekip merkezinin kapanması');
+});
+
+test('masaüstü: ekip merkezi açıkken kare hızı belirgin düşmez', async () => {
+  const olc = () => sekme.calistir(`new Promise((coz) => { let n = 0; const t0 = performance.now();
+    const f = () => { n++; performance.now() - t0 < 3000 ? requestAnimationFrame(f) : coz(n * 1000 / (performance.now() - t0)); }; requestAnimationFrame(f); })`);
+  await bekle(500);
+  const kapali = await olc();
+  await sekme.calistir('window.__ofis.ekip.ac("ekip")');
+  await bekle(600);
+  const ekip = await olc();
+  await sekme.calistir('window.__ofis.ekip.ac("harita")');
+  await kosulBekle(() => sekme.calistir('!!document.querySelector("#ekipMerkezi .harita-svg")'), 5000, 'harita');
+  await bekle(600);
+  const harita = await olc();
+  await sekme.calistir('window.__ofis.ekip.kapat()');
+  console.log(`      kare hızı (yazılım çizimi): kapalı ${kapali.toFixed(1)}, ekip ${ekip.toFixed(1)}, harita ${harita.toFixed(1)} kare/sn`);
+  assert.ok(ekip >= kapali * 0.75 && harita >= kapali * 0.75, 'panel açıkken kare hızı %25\'ten fazla düşmemeli');
+});
+
+test('masaüstü: iş sonrası öğrenme — görev bitince kart; şimdi çalıştır, ertele; ayardan kapanır', async () => {
+  const og = () => sekme.calistir('window.__ofis.ogrenme.hali()');
+  const ayarDegistir = async () => {
+    await tikla('#profilDugme');
+    await tikla('#profilMenu [data-mekan=ayarlar]');
+    await kosulBekle(async () => (await panelBasligi()) === 'Sistem Ayarları', 3000, 'ayarlar paneli');
+    assert.match(await sekme.calistir('document.getElementById("detay").innerText'), /Proje notları önerisi/);
+    await tikla('[data-ayar=ogrenme]');
+    await tikla('#detay [data-islem=kapat]');
+    return sekme.calistir('JSON.parse(localStorage.getItem("pinarhq-ayarlar")).ogrenme');
+  };
+  assert.equal(await ayarDegistir(), true);
+  await ajanHazirla('kodcu');
+  await ajanHazirla('raporcu');
+  const isBitir = async (baslik) => {
+    assert.equal((await post('/api/ajanlar/kodcu/gorev', { baslik })).kod, 200);
+    assert.equal((await post('/api/ajanlar/kodcu/durdur', { tamamlandi: true, sonuc: 'Düzeltildi' })).kod, 200);
+    return ajan(await durumAl(), 'kodcu').son_isler[0].id;
+  };
+  const id = await isBitir('Giriş sayfasını düzelt');
+  await kosulBekle(async () => (await og()).acik, 5000, 'öğrenme kartının açılması');
+  const h = await og();
+  assert.deepEqual(h.bekleyen, [id]);
+  assert.ok(h.kalan_sn > 20 && h.kalan_sn <= 30, `geri sayım: ${h.kalan_sn}`);
+  assert.match(await emMetin('ogrenmeKart'), /Proje notları güncellensin mi\?[\s\S]*Kodcu "Giriş sayfasını düzelt"[\s\S]*Raporcu[\s\S]*raporlar\/proje-notlari\.md[\s\S]*sn sonra çalışacak[\s\S]*Şimdi çalıştır[\s\S]*10 dk ertele/);
+  await bekle(1300);
+  assert.ok((await og()).kalan_sn < h.kalan_sn, 'geri sayım ilerlemeli');
+  await sekme.ekranGoruntusu('ogrenme-karti.png');
+  await tikla('#ogrenmeKart [data-og=calistir]');
+  const notGorevi = await kosulBekle(async () => ajan(await durumAl(), 'raporcu').aktif_gorev, 4000, 'notlar görevinin raporcuya atanması');
+  assert.equal(notGorevi.baslik, `Proje notlarını güncelle (${id})`);
+  assert.match(notGorevi.aciklama, new RegExp(`raporlar/proje-notlari\\.md[\\s\\S]*${id} · Kodcu: Giriş sayfasını düzelt → Düzeltildi`));
+  assert.equal(notGorevi.oncelik, 'düşük');
+  await kosulBekle(async () => !(await og()).acik && !(await og()).bekleyen.length, 3000, 'kartın kapanması');
+  // Notlar görevinin kendisi bitince yeni kart açılmaz
+  assert.equal((await post('/api/ajanlar/raporcu/durdur', { tamamlandi: true })).kod, 200);
+  await bekle(1500);
+  assert.equal((await og()).acik, false);
+  // Ertele: kart kapanır, on dakika sonra yeniden açılacak
+  await isBitir('Çıkış düğmesini düzelt');
+  await kosulBekle(async () => (await og()).acik, 5000, 'ikinci kartın açılması');
+  await tikla('#ogrenmeKart [data-og=ertele]');
+  await kosulBekle(async () => (await og()).ertelendi, 3000, 'ertelenme');
+  const e = await og();
+  assert.deepEqual([e.acik, e.ertelendi, e.bekleyen.length], [false, true, 1]);
+  assert.ok(e.erteleme_kalan_ms > 590000 && e.erteleme_kalan_ms <= 600000);
+  // Sistem Ayarları'ndan kapatılınca bekleyen öneri temizlenir
+  assert.equal(await ayarDegistir(), false);
+  assert.deepEqual(await og(), { acik: false, bekleyen: [], ertelendi: false, erteleme_kalan_ms: 0, kalan_sn: null });
+  await isBitir('Kapalıyken biten iş');
+  await bekle(1500);
+  assert.equal((await og()).acik, false, 'ayar kapalıyken kart açılmaz');
+});
+
 test('mobil: düzen sığar, dokunarak panel açılır', async () => {
   await sayfayiAc(390, 844, true);
   assert.equal(await sekme.calistir('document.documentElement.scrollWidth <= innerWidth'), true);
@@ -844,6 +1057,23 @@ test('mobil: düzen sığar, dokunarak panel açılır', async () => {
   }, 5000, 'mobil panelin ekrana yerleşmesi');
   assert.ok(sigdi(panelKutu), 'mobil panel ekrana sığmalı');
   await sekme.ekranGoruntusu('mobil-panel.png');
+});
+test('mobil: ekip merkezi ve sohbet kutusu ekrana sığar', async () => {
+  await sekme.calistir('document.querySelector("#detay [data-genis=sohbet]").click()');
+  await kosulBekle(async () => (await emHali()).mod === 'sohbet', 3000, 'mobil sohbet');
+  const olc = `(() => { const r = document.getElementById("ekipMerkezi").getBoundingClientRect(), t = document.getElementById("emMetin").getBoundingClientRect();
+    return { sol: r.left, sag: r.right, ust: r.top, alt: r.bottom, metinAlt: t.bottom, g: innerWidth, y: innerHeight, kaydirma: document.documentElement.scrollWidth }; })()`;
+  const k = await kosulBekle(async () => {
+    const o = await sekme.calistir(olc);
+    return o.sol >= 0 && o.sag <= o.g + 0.5 && Math.round(o.alt) <= o.y && o.metinAlt <= o.y && o.ust > 0 ? o : null;
+  }, 5000, 'sohbetin mobil ekrana yerleşmesi');
+  assert.ok(k.kaydirma <= k.g, 'yatay kaydırma olmamalı');
+  assert.equal(await sekme.calistir('document.getElementById("detay").classList.contains("acik")'), false, 'sohbet açılınca detay paneli kapanır');
+  await sekme.ekranGoruntusu('mobil-sohbet.png');
+  await tikla('#emBas [data-mod=ekip]');
+  assert.ok(await sekme.calistir('[...document.querySelectorAll("#ekipMerkezi .uye")].every((u) => u.getBoundingClientRect().right <= innerWidth + 0.5)'), 'ekip satırları sığmalı');
+  await sekme.calistir('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await kosulBekle(async () => (await emHali()).mod === null, 3000, 'Escape ile kapanma');
 });
 test('tarayıcı konsolunda hata yok', async () => {
   assert.deepEqual(sekme.konsolHatalari, []);
