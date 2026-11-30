@@ -57,7 +57,10 @@ let veri;
 try {
   for (let i = 0; i < 50 && !(await fetch(`${TABAN}/api/durum`).then((r) => r.ok, () => false)); i++) await bekle(200);
   const al = (yol) => fetch(TABAN + yol).then((r) => r.json());
-  veri = { an: new Date().toISOString(), durum: await al('/api/durum'), onaylar: await al('/api/onaylar'), iletisim: await al('/api/iletisim') };
+  veri = {
+    an: new Date().toISOString(), durum: await al('/api/durum'), onaylar: await al('/api/onaylar'), iletisim: await al('/api/iletisim'),
+    etkinlik: await al('/api/etkinlik?limit=500'), beceriler: await al('/api/beceriler'),
+  };
 } finally {
   panel.kill();
 }
@@ -79,7 +82,8 @@ if (!/<\/head>\s*<body>/.test(html)) throw new Error('Panelde </head><body> bulu
 html = html.replace(/<\/head>\s*<body>/, '');
 html = html.replace(/<\/body>\s*<\/html>\s*$/i, '');
 degistir('import(`/moduller/${ad}.js`)', 'import(`./moduller/${ad}.js`)');
-degistir("from '/moduller/kampus-plan.js'", "from './moduller/kampus-plan.js'");
+degistir("from '/moduller/", "from './moduller/", 3);              // kampus-plan, ekip-merkezi, ogrenme
+if (/['"`]\/moduller\//.test(html)) throw new Error('Panelde göreli yapılmamış /moduller yolu kaldı');
 degistir('`/varliklar/', '`./varliklar/', 3);
 degistir("'/varliklar/ortam.hdr'", "'./varliklar/ortam.hdr.wasm'");
 degistir("'/varliklar/ortam_sicak.hdr'", "'./varliklar/ortam_sicak.hdr.wasm'");
@@ -118,6 +122,8 @@ const SHIM = `
     if (u.startsWith('/api/durum')) return yanit(D.durum);
     if (u.startsWith('/api/onaylar')) return yanit(D.onaylar);
     if (u.startsWith('/api/iletisim')) return yanit(D.iletisim);
+    if (u.startsWith('/api/etkinlik')) return yanit(D.etkinlik ?? { toplam: 0, kayitlar: [], dosyalar: [] });
+    if (u.startsWith('/api/beceriler')) return yanit(D.beceriler ?? { ajanlar: [] });
     return yanit({ mesaj: 'Demo' }, 404);
   };
   window.EventSource = class {
