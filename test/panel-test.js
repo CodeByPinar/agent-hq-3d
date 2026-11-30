@@ -676,6 +676,14 @@ test('yaşam: engel ızgarası — her koltuk ve durak yürünerek erişilebilir
   assert.ok(yol && yol.length >= 2, 'odadan koridora yol bulunmalı');
   for (const [x, z] of yol) assert.equal(await sahne(`gezinmeBos(1, ${x}, ${z})`), true, 'yol noktası engelde');
 });
+test('yönetici: karakteri ofiste yaşar, masa koltuğu yürünerek erişilebilir; yüz fotoğrafı bilgisi durumda', async () => {
+  const k = (await sahne('koltuklar()')).find((x) => x.id === 'masa:yonetici');
+  assert.ok(k?.erisilir, 'yönetici koltuğu erişilebilir olmalı');
+  const y = (await sahne('aktorler()')).find((a) => a.id === 'yonetici');
+  assert.ok(y, 'yönetici karakteri olmalı');
+  assert.ok((await sahne('aktorBilgi("yonetici")'))?.metin, 'yöneticinin ne yaptığı bilinmeli');
+  assert.equal(typeof (await durumAl()).ofis.yonetici.yuz, 'boolean');
+});
 test('iletişim: mesaj gerçek kayıt oluşturur, alıcının ekranında bildirim belirir', async () => {
   const y = await mcp.callTool({ name: 'mesaj_gonder', arguments: { gonderen: 'arastirmaci', alici: 'kodcu', metin: 'Rakip fiyat listesi hazır', tur: 'koordinasyon' } });
   assert.notEqual(y.isError, true, y.content?.[0]?.text);

@@ -61,6 +61,7 @@ try {
     an: new Date().toISOString(), durum: await al('/api/durum'), onaylar: await al('/api/onaylar'), iletisim: await al('/api/iletisim'),
     etkinlik: await al('/api/etkinlik?limit=500'), beceriler: await al('/api/beceriler'),
   };
+  if (veri.durum.ofis?.yonetici) veri.durum.ofis.yonetici.yuz = false;   // kişisel yüz fotoğrafı herkese açık demoya girmez
 } finally {
   panel.kill();
 }
@@ -152,7 +153,7 @@ const VK = path.join(KOK, 'panel', 'varliklar'), VC = path.join(CIKTI, 'varlikla
 let jpg = 0;
 for (const dosya of fs.readdirSync(VK, { recursive: true })) {
   const kaynak = path.join(VK, dosya), hedef = path.join(VC, dosya);
-  if (fs.statSync(kaynak).isDirectory()) continue;
+  if (fs.statSync(kaynak).isDirectory() || /^yonetici[\\/]/.test(dosya)) continue;   // yöneticinin yüz fotoğrafı kopyalanmaz
   fs.mkdirSync(path.dirname(hedef), { recursive: true });
   if (/\.gltf$/i.test(dosya)) {
     const g = JSON.parse(fs.readFileSync(kaynak, 'utf8'));

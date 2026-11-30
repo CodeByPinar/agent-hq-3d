@@ -348,6 +348,42 @@ function aksesuarTak(K, isk, tur) {
   bas.attach(grp);
 }
 
+// Yüz fotoğrafı (yönetici): başın önüne oturan bombeli ince kabuk (elipsoit dilimi). Doku önden izdüşümle eşlenir;
+// fotoğrafın oval kenarları saydamdır, modelin kendi başına karışır. Ölçüler baş boyuna (L: Head → HeadTop_End)
+// oranlıdır; kabuk baş kemiğine bağlanır (başla birlikte döner, eğilir). Doku yüklenene dek görünmez.
+const YUZ = { cy: 0.33, cz: 0.0, en: 0.47, boy: 0.6, derin: 0.7, yatay: 1.02 };
+function yuzTak(K, isk, url) {
+  const { THREE, V3 } = K;
+  const bas = isk.kemik.Head, tepe = isk.kemik.HeadTop_End;
+  if (!url || !bas || !tepe) return null;
+  isk.kok.updateWorldMatrix(true, true);
+  const b = isk.kok.worldToLocal(bas.getWorldPosition(new V3())), u = isk.kok.worldToLocal(tepe.getWorldPosition(new V3()));
+  const L = u.distanceTo(b);
+  const t0 = 0.42, t1 = 2.0;                                     // alından çeneye (kutup açısı)
+  const geo = new THREE.SphereGeometry(1, 36, 28, Math.PI / 2 - YUZ.yatay, YUZ.yatay * 2, t0, t1);
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  const xMax = Math.sin(YUZ.yatay), yUst = Math.cos(t0), yAlt = Math.cos(t0 + t1);
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / (2 * xMax), (p.getY(i) - yAlt) / (yUst - yAlt));
+  const mal = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.62, envMapIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const yuz = new THREE.Mesh(geo, mal);
+  yuz.scale.set(YUZ.en * L, YUZ.boy * L, YUZ.derin * L);
+  yuz.position.set(b.x, b.y + YUZ.cy * L, b.z + YUZ.cz * L);
+  yuz.frustumCulled = false;
+  yuz.visible = false;
+  yuz.renderOrder = 2;
+  isk.kok.add(yuz);
+  bas.attach(yuz);
+  new THREE.TextureLoader().load(url, (doku) => {
+    doku.colorSpace = THREE.SRGBColorSpace;
+    doku.anisotropy = 4;
+    mal.map = doku;
+    mal.needsUpdate = true;
+    K.atilacak?.push(doku, mal);
+    yuz.visible = true;
+  });
+  return yuz;
+}
+
 function iskeletKur(K, ebeveyn, tip, renk, gorunum = null) {
   const { THREE, V3 } = K;
   const kaynak = K.karakterler[tip] || K.karakterler.Xbot || K.karakterler.Michelle;
@@ -535,6 +571,7 @@ export function aktorSistemiKur(K, o) {
   o.kok.add(grup);
   const poz = pozlayici(K);
   const r = K.rastgele(97);
+  const ry = K.rastgele(311);       // yöneticinin kendi dizisi: ajanların rastgele seçimlerini kaydırmaz
   const katNo = (y) => sinirla(Math.round(y / KAT_Y), 0, katlar.length - 1);
   const yonV = (aci) => [Math.sin(aci), Math.cos(aci)];
   // İki bina: loft ve kampüs. Bina, köprünün ortasına göre x konumundan anlaşılır; katlar arası her binanın kendi
@@ -690,6 +727,26 @@ export function aktorSistemiKur(K, o) {
       esya: null, tasiyor: null, zorla: null, gecisBas: new V3(), gecisYon: 0, gecisId: null,
     });
   });
+  // Genel Yönetici: kendi odasındaki masada çalışır; arada kalkıp ofisi dolaşır, ekibine uğrar, kahve alır,
+  // yaşam alanında oturur. Yüzü (varsa) yöneticinin fotoğrafıdır; kıyafet ve saç fotoğrafa göre seçilir.
+  const yonKoltuk = mekanlar.yonetici?.masaKoltugu;
+  if (yonKoltuk) {
+    const gorunum = { ust: '#1d1b22', alt: '#2a2730', ten: 2.9, sac: '#e2c48c', boy: 0.97, aksesuar: null, sira: 0 };
+    const iskelet = iskeletKur(K, grup, 'Michelle', 0xb79ad6, gorunum);
+    if (iskelet) {
+      yuzTak(K, iskelet, o.yoneticiYuz);
+      const kt = koltukEkle('masa:yonetici', yonKoltuk, 0, 'yonetici-masa');
+      kt.sahip = 'yonetici';
+      aktorler.set('yonetici', {
+        id: 'yonetici', yonetici: true, sira: odalar.length + 1, iskelet, ajan: null, faz: 2.3,
+        konum: new V3(kt.x, kt.y, kt.z), yon: kt.ry, w: 1, hal: 'otur', gecis: 0,
+        yer: { tur: 'koltuk', id: kt.id }, hedef: { tur: 'koltuk', id: kt.id },
+        rota: [], rotaHedef: null, vx: 0, vz: 1, hizK: 0, duruyor: false, durSn: 0, izin: 0, denendi: false,
+        plan: null, mod: 'otur', bak: null, basAci: 0, yazBitis: 0, metin: '', yokNedeni: null, biriken: 0, gorunur: true, varMi: true,
+        esya: null, tasiyor: null, zorla: null, gecisBas: new V3(), gecisYon: 0, gecisId: null,
+      });
+    }
+  }
   for (const a of aktorler.values()) a.esya = esyalariKur();
 
   const ad = (id) => (id === 'yonetici' ? veri?.ofis?.yonetici?.ad ?? 'Yönetici' : veri?.ajanlar.find((x) => x.id === id)?.ad ?? id);
@@ -703,10 +760,10 @@ export function aktorSistemiKur(K, o) {
     const n = h && yerNesnesi(h);
     if (n && n.sahip === a.id && !(h.tur === 'koltuk' && h.id === `masa:${a.id}`)) n.sahip = null;
   }
-  function ayir(a, liste) {
+  function ayir(a, liste, rr = r) {
     const bos = liste.filter((n) => !n.sahip || n.sahip === a.id);
     if (!bos.length) return null;
-    const n = bos.find((x) => x.sahip === a.id) || bos[Math.floor(r() * bos.length)];
+    const n = bos.find((x) => x.sahip === a.id) || bos[Math.floor(rr() * bos.length)];
     n.sahip = a.id;
     return n;
   }
@@ -753,6 +810,8 @@ export function aktorSistemiKur(K, o) {
         return { tur: 'durak', id: durak.id, mod: Math.floor(simdi / 5) % 2 ? 'dur' : 'konus' };
       }
     }
+
+    if (a.yonetici) return yoneticiHedefi(a);
 
     if (durum === 'molada') {
       if (a.plan?.tur !== 'mola') a.plan = { tur: 'mola', asama: 'hazirla', secim: ['kahve', 'su', 'yemek'][Math.floor(r() * 3)], sure: 0, koltuk: null };
@@ -826,6 +885,50 @@ export function aktorSistemiKur(K, o) {
     a.yokNedeni = null;
     a.metin = { 'çalışıyor': 'Masasında çalışıyor', 'bekliyor': 'Masasında yanıt bekliyor', 'hata': 'Masasında hatayı inceliyor' }[durum] ?? 'Masasında, görev bekliyor';
     return masam(a, { 'çalışıyor': 'yaz', 'bekliyor': 'bekle', 'hata': 'hata' }[durum] ?? 'otur');
+  }
+
+  // Yöneticinin günü: çoğunlukla masasında; plan süresi dolunca bir sonraki uğrak seçilir, her uğraktan sonra
+  // masaya döner. Mesaide çalışan bir ajanın masasına uğrar, mutfaktan kahve alır ya da yaşam alanında oturur;
+  // mesai dışında masasında ya da yaşam alanında dinlenir. Toplantı ve ziyaretler (iletişim kaydı) önceliklidir.
+  const yoneticiMasasi = (mod) => ({ tur: 'koltuk', id: 'masa:yonetici', mod });
+  function yoneticiPlani(a, mesaiAcik, onceki) {
+    const kal = (n, a0, b0) => {                            // yürüyüş süresi + orada kalma süresi
+      const yol = n ? (Math.hypot(n.x - a.konum.x, n.z - a.konum.z) * 1.5) / YURU_HIZI : 0;
+      return simdi + yol + a0 + ry() * (b0 - a0);
+    };
+    const masa = (sure0, sure1) => ({
+      tur: 'yonetici', ugrak: 'masa', hedef: yoneticiMasasi(mesaiAcik ? (ry() < 0.65 ? 'yaz' : 'otur') : 'otur'),
+      bitis: kal(null, sure0, sure1), metin: mesaiAcik ? 'Masasında çalışıyor' : 'Masasında dinleniyor',
+    });
+    if (onceki && onceki !== 'masa') return masa(45, 100);
+    if (!onceki) return masa(25, 60);                       // açılışta önce masasında
+    const zar = ry();
+    if (mesaiAcik && zar < 0.35) {
+      const calisan = [...aktorler.values()].filter((b) => !b.yonetici && b.ajan?.durum === 'çalışıyor' && !kampusAjani(b.id) && b.hal === 'otur');
+      const b = calisan[Math.floor(ry() * calisan.length)];
+      const durak = b && ayir(a, [0, 1, 2].map((i) => duraklar.get(`misafir:${b.id}:${i}`)).filter(Boolean), ry);
+      if (durak) return { tur: 'yonetici', ugrak: 'ekip', hedef: { tur: 'durak', id: durak.id, mod: 'konus' }, bak: odaBilgisi.get(b.id)?.koltuk ?? null, bitis: kal(durak, 12, 22), metin: `${ad(b.id)} ile konuşuyor`, yok: 'Ekibinin yanında' };
+    }
+    if (zar < 0.6) {
+      const durak = ayir(a, [duraklar.get('kahve'), duraklar.get('su')].filter(Boolean), ry);
+      if (durak) return { tur: 'yonetici', ugrak: 'kahve', hedef: { tur: 'durak', id: durak.id, mod: 'kahve' }, bitis: kal(durak, 7, 11), metin: 'Mutfakta kahve alıyor', yok: 'Mutfakta' };
+    }
+    const kt = ayir(a, havuz('yasam'), ry);
+    if (kt) return { tur: 'yonetici', ugrak: 'yasam', hedef: { tur: 'koltuk', id: kt.id, mod: mesaiAcik ? 'ic' : 'dinlen' }, bitis: kal(kt, 20, 40), metin: mesaiAcik ? 'Yaşam alanında kahvesini içiyor' : 'Yaşam alanında dinleniyor', yok: 'Yaşam alanında' };
+    return masa(45, 100);
+  }
+  function yoneticiHedefi(a) {
+    const mesaiAcik = veri?.mesai.durum === 'açık';
+    let p = a.plan?.tur === 'yonetici' ? a.plan : null;
+    if (p?.erken && simdi > 0) { p.bitis += simdi; p.erken = false; }   // ilk veri sahne saati başlamadan geldiyse
+    if (!p || simdi > p.bitis) {
+      p = a.plan = yoneticiPlani(a, mesaiAcik, p?.ugrak ?? null);
+      p.erken = simdi === 0;
+    }
+    a.bak = p.bak ?? null;
+    a.metin = p.metin;
+    a.yokNedeni = p.yok ?? null;
+    return p.hedef;
   }
 
   function hedefGuncelle(a) {

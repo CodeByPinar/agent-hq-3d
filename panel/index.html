@@ -3342,7 +3342,9 @@ async function sahneKur(L, adim) {
     gez = gezinmeM.gezinmeKur(K, { yer, katlar, kok, ekKatlar: kampusKatlar });
     // Engel ızgarası kurulduktan sonra hareketsiz parçalar birleştirilir (karakterler henüz eklenmedi)
     cizimBirlestir();
-    aktorler = karakterM.aktorSistemiKur(K, { yer, katlar, odalar, mekanlar, kok, gez, kampusVar: true, katGorunur: (kat, x) => katGrubu(kat, x)?.grup.visible ?? false });
+    // Yönetici karakterinin yüz fotoğrafı yalnızca sunucu dosyanın var olduğunu bildirirse yüklenir (panel/varliklar/yonetici/yuz.png)
+    const yoneticiYuz = durum?.ofis?.yonetici?.yuz ? '/varliklar/yonetici/yuz.png' : null;
+    aktorler = karakterM.aktorSistemiKur(K, { yer, katlar, odalar, mekanlar, kok, gez, kampusVar: true, yoneticiYuz, katGorunur: (kat, x) => katGrubu(kat, x)?.grup.visible ?? false });
     if (durum) aktorler.veriUygula(durum);
 
     const sehir = sehirKur(sinir.g, sinir.d, (sinir.x0 + sinir.x1) / 2, (sinir.z0 + sinir.z1) / 2,

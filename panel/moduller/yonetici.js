@@ -495,17 +495,18 @@ export function yoneticiOdasiKur(K, grup, a, yonetici) {
 
   return {
     alan: tiklamaAlani(K, grup, a, 2.6, 'yonetici'),
+    // Yönetici karakterinin masa koltuğu (dünya koordinatı; ry koltuğun baktığı yön, yuk oturma yüksekliği)
+    masaKoltugu: { x: mx + koltukX, z: mz + koltukZ, ry: 0.35, yuk: 0.57 },
     tabelaGuncelle(y) {
       isim.yenile(y);
       isimlik.yenile(y);
     },
-    // Kedinin gezinme düğümleri (dünya koordinatı; y verilmezse zemin)
+    // Kedinin gezinme düğümleri (dünya koordinatı; y verilmezse zemin). Yönetici koltuğu düğüm değildir: orada yönetici oturur.
     dugumler: {
       masaOnu: { x: mx, z: mz + 3.05 },                   // sehpanın önü (sehpa ve misafir koltukları masa ile bu nokta arasında)
       masaYani: { x: mx + 2.0, z: mz + 0.2 },
       masaArkasi: { x: mx + 1.3, z: mz - 1.1 },
       masa: { x: mx + 0.75, y: 0.8, z: mz + 0.12, yer: 'masanın üstü', etkinlik: ['uyu', 'otur'] },
-      koltuk: { x: mx - 0.45, y: 0.58, z: mz - 0.98, yer: 'yönetici koltuğu', etkinlik: ['uyu', 'otur'] },
       orta: { x: mx + 1.9, z: mz + 1.9 },
       kose: { x: kx + 1.3, z: kz + 1.4 },
       kanepe: { x: a.x0 + 0.98, y: 0.42, z: kz - 0.35, yer: 'kanepe', etkinlik: ['uyu', 'otur'] },
@@ -517,7 +518,7 @@ export function yoneticiOdasiKur(K, grup, a, yonetici) {
     kenarlar: [
       ['masaYani', 'masaArkasi'], ['masaOnu', 'orta'], ['masaYani', 'orta'], ['orta', 'kose'], ['orta', 'mama'], ['masaOnu', 'kose'],
       ['orta', 'kapiIc'], ['masaYani', 'kapiIc'], ['kapiIc', 'kapiDis'], ['mama', 'yatak'], ['kose', 'mama'], ['kose', 'kanepe'],
-      ['masaYani', 'masa'], ['masaArkasi', 'koltuk'], ['masa', 'koltuk'],
+      ['masaYani', 'masa'],
     ],
   };
 }

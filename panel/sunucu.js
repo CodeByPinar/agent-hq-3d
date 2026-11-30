@@ -26,7 +26,11 @@ const VARLIK_DIR = path.join(PANEL_DIR, 'varliklar');
 const MODUL_DIR = path.join(PANEL_DIR, 'moduller');
 // Arayüzde gösterilen kimlik bilgileri .env ile değiştirilebilir.
 const OFIS = {
-  yonetici: { ad: process.env.YONETICI_ADI || 'Pınar Topuz', unvan: process.env.YONETICI_UNVANI || 'Genel Yönetici', github: process.env.YONETICI_GITHUB || 'CodeByPinar' },
+  yonetici: {
+    ad: process.env.YONETICI_ADI || 'Pınar Topuz', unvan: process.env.YONETICI_UNVANI || 'Genel Yönetici', github: process.env.YONETICI_GITHUB || 'CodeByPinar',
+    // Yönetici karakterinin yüz fotoğrafı (isteğe bağlı, depoya girmez): panel/varliklar/yonetici/yuz.png
+    get yuz() { return fs.existsSync(path.join(VARLIK_DIR, 'yonetici', 'yuz.png')); },
+  },
   kedi: { ad: process.env.KEDI_ADI || 'Ofis Kedisi' },
 };
 const TURLER = {
