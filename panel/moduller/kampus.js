@@ -4,7 +4,8 @@
 // Bina loft ile aynı kat seviyelerindedir (zemin = loftun alt katı). Zemin katta koridorun sol ucundan cam bir
 // gökyüzü köprüsü loftun lobisine bağlanır. Her katta solda aynı çekirdek vardır: yangın merdiveni (karakterler
 // katlar arasında bunu kullanır), iki asansör, elektrik panosu, kat network kabineti (IDF) ve WC'ler.
-// Ön kenar kesittir; arka ve sağ cephe camdır. Odaların koridor duvarı camdır (servis ve teknik odalarda sıva).
+// Ön kenar kesittir; arka ve sağ cephe camdır. Odaların koridor duvarı camdır (servis ve teknik odalarda grafit sıva).
+// İç mekân dili için aşağıdaki KAT_RENGI / AKSAN açıklamasına bakın ("devre yolu" koridoru, departman aksanları).
 //
 // Teknik göstergeler: SOC ve sunucu odası panoları gerçek panel verisini (ajan durumları, görevler, onaylar,
 // SSE bağlantısı) gösterir. Ölçülemeyen değerler (sıcaklık, ISS bağlantısı) uydurulmaz; panolarda
@@ -17,24 +18,50 @@ const DUVAR = 2.75;          // sıva duvar yüksekliği (kat yüksekliği 3.6, 
 const CAM = 2.6;             // cam bölme yüksekliği
 const KAPI = 1.2;
 
+// İç mekân dili ("devre yolu"): grafit terrazzo koridor, zeminde baskılı devre izi gibi dallanan yön çizgileri,
+// tavanda kat rengiyle yanan çizgisel ışık. Her katın bir kimlik rengi, her departmanın bir aksan rengi vardır;
+// aksan kapı portalında, cam bölmenin alt ve üst şeridinde, halı karosunun tonunda ve zemindeki dal ucunda görünür.
+const KAT_RENGI = ['#b593e8', '#38d6e8', '#8b9cff'];
+const AKSAN = {
+  ceo: '#e8c48a', 'yonetim-kurulu': '#b593e8', 'yonetici-ofisleri': '#c4b5fd', ik: '#f0abfc', finans: '#5eead4', hukuk: '#a5b4fc',
+  resepsiyon: '#b593e8', konferans: '#8b9cff', kafeterya: '#fbbf77', sosyal: '#f9a8d4',
+  backend: '#38bdf8', frontend: '#a78bfa', fullstack: '#818cf8', mobil: '#2dd4bf', uiux: '#f472b6', qa: '#4ade80',
+  devops: '#60a5fa', siber: '#f87171', 'ag-sistem': '#22d3ee', 'it-destek': '#fbbf24', proje: '#c084fc',
+  'toplanti-odalari': '#93c5fd', sessiz: '#86efac', telefon: '#5eead4',
+  sunucu: '#38bdf8', 'network-odasi': '#22d3ee', soc: '#f87171', pentest: '#fb7185', sanallastirma: '#818cf8', 'network-lab': '#2dd4bf',
+  ups: '#facc15', yedekleme: '#60a5fa', depo: '#94a3b8', donanim: '#fb923c', arge: '#a78bfa', 'ai-lab': '#e879f9', veri: '#34d399', egitim: '#8b9cff',
+};
+const aksanRengi = (oda, k) => AKSAN[oda.id] ?? KAT_RENGI[k];
+// İki onaltılık rengi karıştırır (t: ikinciden alınan pay)
+function karistir(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+// Zeminler: halı karosu ahşap ya da terrazzo; geri kalan odalar teknik döşeme ya da epoksi
+const ZEMIN = {
+  ahsap: ['ceo', 'kurul', 'yoneticiOfis', 'hukuk', 'sosyal'],
+  terrazzo: ['resepsiyon', 'kafeterya'],
+  teknik: ['sunucu', 'networkOda', 'ups', 'yedekleme'],
+  epoksi: ['depo', 'donanim', 'netLab'],
+};
+
 // Paylaşılan malzemeler (ofis yeniden kurulsa da yeniden üretilmez)
 function malzemeler(K) {
   const { THREE } = K;
   const std = (anahtar, o) => malzeme(`kampus:${anahtar}`, () => new THREE.MeshStandardMaterial(o));
   const isik = (anahtar, renk, guc) => malzeme(`kampus:${anahtar}`, () => K.isikli(renk, guc));
   return {
-    hali: [0xa3a8b2, 0x8e98ad, 0xc2b6a1, 0x9aab95, 0xb0a1ae].map((c, i) => malzeme(`kampus:hali2-${i}`, () => K.pbr('wool_boucle', 6, 6, { color: c, roughness: 0.98, envMapIntensity: 0.08 }))),
     laminat: std('laminat', { color: 0xf1efea, roughness: 0.42, envMapIntensity: 0.3 }),
     mese: malzeme('kampus:mese', () => K.pbr('natural_walnut_veneer', 1.2, 0.6, { color: 0xe9d6b8, roughness: 0.5, envMapIntensity: 0.4 })),
     ayak: std('ayak', { color: 0x2a2c33, metalness: 0.6, roughness: 0.4, envMapIntensity: 0.4 }),
     gri: std('gri', { color: 0xc9ccd2, roughness: 0.6, metalness: 0.1 }),
     koyu: std('koyu', { color: 0x1c212d, roughness: 0.7 }),
-    akustik: std('akustik', { color: 0x4a5266, roughness: 1 }),
     kece: std('kece', { color: 0x7b8a9e, roughness: 1 }),
     deri: std('deri', { color: 0x3a2a22, roughness: 0.55 }),
     kirmizi: std('kirmizi', { color: 0xc62828, roughness: 0.4, metalness: 0.2 }),
     celik: std('celik', { color: 0x9aa1ab, metalness: 0.85, roughness: 0.3, envMapIntensity: 0.5 }),
-    beton: std('beton', { color: 0xb8b2a8, roughness: 0.9 }),
+    beton: std('beton', { color: 0xaeb1b9, roughness: 0.85 }),
     sari: std('sari', { color: 0xf2b705, roughness: 0.5 }),
     yesilIsik: isik('yesilIsik', 0x22c55e, 2.2),
     kirmiziIsik: isik('kirmiziIsik', 0xef4444, 2.4),
@@ -42,7 +69,133 @@ function malzemeler(K) {
     sicakIsik: isik('sicakIsik', 0xffe2b0, 2.4),
     morIsik: isik('morIsik', 0xa78bfa, 2.2),
     bosEkran: std('bosEkran', { color: 0x070912, roughness: 0.2, emissive: 0x111a33, emissiveIntensity: 0.6 }),
+    // Çağdaş iç mekân: serin beyaz sıva, grafit çekirdek, ahşap lamel, keçe ve kumaş tonları
+    duvar: malzeme('kampus:duvar', () => K.pbr('plastered_wall', 2, 1.2, { color: 0xdde0f0, roughness: 0.9, envMapIntensity: 0.22 })),
+    grafit: malzeme('kampus:grafit', () => K.pbr('plastered_wall', 2, 1.2, { color: 0x454b5c, roughness: 0.82, envMapIntensity: 0.25 })),
+    kolon: std('kolon', { color: 0x30364a, metalness: 0.35, roughness: 0.45, envMapIntensity: 0.4 }),
+    lamel: malzeme('kampus:lamel', () => K.pbr('natural_walnut_veneer', 0.2, 1.4, { color: 0xd6b48a, roughness: 0.55, envMapIntensity: 0.35 })),
+    kumasMor: std('kumasMor', { color: 0x5d4f8f, roughness: 0.95 }),
+    kumasCam: std('kumasCam', { color: 0x2f6f78, roughness: 0.95 }),
+    keceAdacayi: std('keceAdacayi', { color: 0x8fa58e, roughness: 1 }),
+    keceLila: std('keceLila', { color: 0x8c7fb3, roughness: 1 }),
+    beyazKoyu: std('beyazKoyu', { color: 0xdfe1e8, roughness: 0.4, envMapIntensity: 0.3 }),
+    epoksi: std('epoksi', { color: 0xb4b8c3, roughness: 0.38, envMapIntensity: 0.35 }),
   };
+}
+
+// Kampüs çizgisel ışıkları: bir kattaki bütün ışık şeritleri (kapı portalı, cam bölme şeridi, tavan çizgisi,
+// sarkıt) tek örnekli ağda çizilir; renk ve parlaklık örnek rengindedir (1'in üstü ışıltı geçişine girer).
+function isikSeridi(K) {
+  const { THREE } = K;
+  const liste = [];
+  return {
+    ekle(x, y, z, g, yuk, d, renk, guc = 1.8, ry = 0) { liste.push({ x, y, z, g, yuk, d, renk, guc, ry }); },
+    bas(grup) {
+      if (!liste.length) return null;
+      const mat = malzeme('kampus:isikOrnek', () => new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const im = new THREE.InstancedMesh(K.birimKutu, mat, liste.length);
+      const o = new THREE.Object3D(), c = new THREE.Color();
+      liste.forEach((s, i) => {
+        o.position.set(s.x, s.y, s.z);
+        o.rotation.set(0, s.ry, 0);
+        o.scale.set(s.g, s.yuk, s.d);
+        o.updateMatrix();
+        im.setMatrixAt(i, o.matrix);
+        im.setColorAt(i, c.set(s.renk).multiplyScalar(s.guc));
+      });
+      im.castShadow = im.receiveShadow = false;
+      im.userData.gecilir = true;           // şeritler duvarın, camın ya da tavanın üstündedir: yol ızgarasında engel değil
+      grup.add(im);
+      liste.length = 0;
+      return im;
+    },
+  };
+}
+
+// Tuval dokusunu boyuta göre döşer (aynı görüntü kaynağı paylaşılır, GPU'ya bir kez yüklenir)
+function doseli(K, anahtar, ciz, boy, g, d, ek = {}) {
+  return malzeme(`kampus:${anahtar}:${g.toFixed(2)}x${d.toFixed(2)}`, () => {
+    const kaynak = malzeme(`kampus:doku:${anahtar}`, () => {
+      const t = K.tuvalDoku(boy[0], boy[1], ciz);
+      t.doku.wrapS = t.doku.wrapT = K.THREE.RepeatWrapping;
+      return t.doku;
+    });
+    const doku = kaynak.clone();
+    doku.repeat.set(g / (ek.metre ?? 1), d / (ek.metre ?? 1));
+    doku.needsUpdate = true;
+    return new K.THREE.MeshStandardMaterial({ map: doku, roughness: ek.roughness ?? 0.9, metalness: 0, envMapIntensity: ek.env ?? 0.2 });
+  });
+}
+// Terrazzo: taban renk üstünde mermer kırıntıları (koyu: koridor, açık: resepsiyon ve kafeterya)
+function terrazzo(K, tur, g, d) {
+  const koyu = tur === 'koyu';
+  return doseli(K, `terrazzo-${tur}`, (c, w, h) => {
+    c.fillStyle = koyu ? '#3a3f4f' : '#e4e1e6';
+    c.fillRect(0, 0, w, h);
+    const rr = K.rastgele(koyu ? 71 : 72);
+    for (let i = 0; i < 26; i++) {                       // hafif bulut: dökümün dalgalı tonu
+      c.fillStyle = koyu ? `rgba(255,255,255,${0.012 + rr() * 0.02})` : `rgba(80,70,100,${0.01 + rr() * 0.02})`;
+      c.beginPath(); c.arc(rr() * w, rr() * h, 40 + rr() * 90, 0, 7); c.fill();
+    }
+    const renkler = koyu ? ['#7b8196', '#a9aec0', '#5d6378', '#8f7fbf', '#d6d8e2', '#2a2e3a'] : ['#b8b2bf', '#9c95a6', '#cfc8d6', '#a796c9', '#ffffff', '#8a8494'];
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = renkler[Math.floor(rr() * renkler.length)];
+      const x = rr() * w, y = rr() * h, r = 0.6 + rr() * rr() * 4.5;
+      c.beginPath();
+      // düzensiz kırıntı: üç-beş köşeli çokgen
+      const n = 3 + Math.floor(rr() * 3), a0 = rr() * 6;
+      for (let k = 0; k < n; k++) { const a = a0 + (k / n) * 6.283, rk = r * (0.6 + rr() * 0.6); c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rk, y + Math.sin(a) * rk); }
+      c.fill();
+    }
+  }, [512, 512], g, d, { metre: 2, roughness: koyu ? 0.42 : 0.5, env: koyu ? 0.35 : 0.3 });
+}
+// Halı karosu: 50 cm karolar, çeyrek dönüşlü ince ilmek çizgileri; ton departmanın aksanına çalar
+function haliKarosu(K, aksan, g, d) {
+  const taban = karistir('#5d6373', aksan, 0.2);
+  return doseli(K, `hali-${aksan}`, (c, w, h) => {
+    const rr = K.rastgele(parseInt(aksan.slice(1), 16));
+    const acik = karistir(taban, '#ffffff', 0.1), koyu = karistir(taban, '#000000', 0.16);
+    for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+      const x0 = tx * 128, y0 = ty * 128, yatay = (tx + ty) % 2 === 0;
+      c.fillStyle = taban;
+      c.fillRect(x0, y0, 128, 128);
+      for (let i = 0; i < 128; i += 2) {
+        c.fillStyle = rr() < 0.5 ? acik : koyu;
+        c.globalAlpha = 0.35 + rr() * 0.35;
+        if (yatay) c.fillRect(x0, y0 + i, 128, 1); else c.fillRect(x0 + i, y0, 1, 128);
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = 'rgba(0,0,0,0.18)';
+      c.fillRect(x0, y0, 128, 1);
+      c.fillRect(x0, y0, 1, 128);
+    }
+  }, [256, 256], g, d, { metre: 1, roughness: 0.97, env: 0.08 });
+}
+// Yosun duvar: koyu zemin üstünde üç tonda yosun ve eğrelti kümeleri (biyofilik panel)
+function yosunMalzemesi(K) {
+  return malzeme('kampus:yosun', () => {
+    const t = K.tuvalDoku(512, 512, (c, w, h) => {
+      c.fillStyle = '#1f3a24';
+      c.fillRect(0, 0, w, h);
+      const rr = K.rastgele(404);
+      const ton = ['#2f5a2c', '#4a7a35', '#6b9a3e', '#3d6b3a', '#8fb35a', '#27482a'];
+      for (let i = 0; i < 1400; i++) {
+        c.fillStyle = ton[Math.floor(rr() * ton.length)];
+        c.globalAlpha = 0.55 + rr() * 0.45;
+        c.beginPath(); c.arc(rr() * w, rr() * h, 3 + rr() * 11, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
+      c.strokeStyle = '#a7c76a';
+      c.lineWidth = 2;
+      for (let i = 0; i < 70; i++) {                     // eğrelti yaprakları
+        const x = rr() * w, y = rr() * h, a = rr() * 6.28, l = 14 + rr() * 20;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+      }
+    });
+    t.doku.wrapS = t.doku.wrapT = K.THREE.RepeatWrapping;
+    t.doku.repeat.set(2, 2);
+    return new K.THREE.MeshStandardMaterial({ map: t.doku, roughness: 1, envMapIntensity: 0.05 });
+  });
 }
 
 // Döşenmiş zemin için ızgara dokusu (yükseltilmiş döşeme, seramik)
@@ -78,12 +231,14 @@ export function kampusKur(K, s) {
   const sonuc = { mekanlar: [], odalar: [] };
   const r = rastgele(2024);
   let sira = 0, tohum = 500;
+  const isik = isikSeridi(K);
+  const isikMal = (renk, guc = 1.6) => malzeme(`kampus:aksan:${renk}:${guc}`, () => K.isikli(renk, guc));
 
   // ---------- Küçük yardımcılar ----------
-  const duvarX = (g, xa, xb, z, yuk = DUVAR, malz = mal.siva, kal = 0.12) => xb - xa > 0.02 && blok(xb - xa, yuk, kal, malz, (xa + xb) / 2, yuk / 2, z, g);
-  const duvarZ = (g, za, zb, x, yuk = DUVAR, malz = mal.siva, kal = 0.12) => zb - za > 0.02 && blok(kal, yuk, zb - za, malz, x, yuk / 2, (za + zb) / 2, g);
+  const duvarX = (g, xa, xb, z, yuk = DUVAR, malz = M.duvar, kal = 0.12) => xb - xa > 0.02 && blok(xb - xa, yuk, kal, malz, (xa + xb) / 2, yuk / 2, z, g);
+  const duvarZ = (g, za, zb, x, yuk = DUVAR, malz = M.duvar, kal = 0.12) => zb - za > 0.02 && blok(kal, yuk, zb - za, malz, x, yuk / 2, (za + zb) / 2, g);
   // Sıva duvarda açık kapı: iki parça, lento ve 80° açık ahşap kanat (kanat odanın içine açılır)
-  function sivaDuvarX(g, xa, xb, z, kapilar, ice, malz = mal.siva) {
+  function sivaDuvarX(g, xa, xb, z, kapilar, ice, malz = M.duvar) {
     let x = xa;
     for (const k of [...kapilar].sort((a, b) => a - b)) {
       duvarX(g, x, k - KAPI / 2, z, DUVAR, malz);
@@ -255,6 +410,53 @@ export function kampusKur(K, s) {
   function sunucuSirasi(g, xa, adet, z, ry, aralik = 0.66) {
     for (let i = 0; i < adet; i++) K.sunucuDolabi(g, xa + i * aralik, z, ry, tohum++);
   }
+  // Masa paravanı: monitörlerin arkasında departman tonunda keçe ve üst kenarında aksan ışığı (masa ry = π)
+  function paravan(g, x, z, renk) {
+    const kece = malzeme(`kampus:paravan:${renk}`, () => new THREE.MeshStandardMaterial({ color: karistir('#4d5262', renk, 0.42), roughness: 1 }));
+    yumusak(1.56, 0.44, 0.035, kece, x, 0.98, z - 0.43, g, { r: 0.012 });
+    isik.ekle(x, 1.205, z - 0.43, 1.5, 0.012, 0.04, renk, 1.5);
+  }
+  // Sarkıt çizgisel armatür: ince çelik askılar ve aksan renginde yanan gövde (x ekseni boyunca)
+  function sarkitCizgi(g, x, z, boy, renk, y = 2.5, guc = 1.3) {
+    isik.ekle(x, y, z, boy, 0.035, 0.07, renk, guc);
+    for (const dx of [-boy / 2 + 0.2, boy / 2 - 0.2]) blok(0.008, DUVAR - y, 0.008, mal.alu, x + dx, (DUVAR + y) / 2, z, g, { golge: false, al: false });
+  }
+  // Hale sarkıt: tavandan asılı ışıklı halka
+  function haleSarkit(g, x, z, yaricap, renk, y = 2.45, guc = 2.0) {
+    const halka = ekle(K.onbellek(`kampusHale${yaricap}`, () => new THREE.TorusGeometry(yaricap, 0.025, 8, 64)), isikMal(renk, guc), x, y, z, g, { golge: false, al: false });
+    halka.rotation.x = Math.PI / 2;
+    halka.userData.gecilir = true;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      blok(0.006, DUVAR - y, 0.006, mal.alu, x + Math.cos(a) * yaricap, (DUVAR + y) / 2, z + Math.sin(a) * yaricap, g, { golge: false, al: false });
+    }
+  }
+  // Ahşap lamel akustik duvar: düz bir duvar önünde dikey çıtalar (eksen 'x' ya da 'z' boyunca)
+  function lamelDuvar(g, eksen, a, b, sabit, yon, yuk = 2.4) {
+    const n = Math.floor((b - a) / 0.11);
+    blok(eksen === 'x' ? b - a : 0.02, yuk, eksen === 'x' ? 0.02 : b - a, M.koyu, eksen === 'x' ? (a + b) / 2 : sabit, yuk / 2 + 0.08, eksen === 'x' ? sabit : (a + b) / 2, g, { golge: false });
+    for (let i = 0; i < n; i++) {
+      const p = a + 0.055 + i * ((b - a - 0.11) / Math.max(1, n - 1));
+      if (eksen === 'x') blok(0.045, yuk, 0.035, M.lamel, p, yuk / 2 + 0.08, sabit + yon * 0.03, g, { golge: false });
+      else blok(0.035, yuk, 0.045, M.lamel, sabit + yon * 0.03, yuk / 2 + 0.08, p, g, { golge: false });
+    }
+  }
+  // Yosun paneli: ince ahşap çerçeve içinde biyofilik duvar (düz yüzey, duvara yaslı)
+  function yosunPanel(g, x, y, z, ry, gen, yuk) {
+    const p = new THREE.Group();
+    p.position.set(x, y, z);
+    p.rotation.y = ry;
+    blok(gen + 0.08, yuk + 0.08, 0.04, M.lamel, 0, 0, 0, p, { golge: false });
+    blok(gen, yuk, 0.03, yosunMalzemesi(K), 0, 0, 0.025, p, { golge: false });
+    p.userData.gecilir = true;
+    g.add(p);
+    return p;
+  }
+  // Kapı tasarımı: departman aksanıyla kapı portalı (iki yan ışık çubuğu) ve zemindeki eşik şeridi
+  function kapiPortali(x, zDuvar, ice, renk) {
+    for (const s of [-1, 1]) isik.ekle(x + s * (KAPI / 2 + 0.03), 1.07, zDuvar, 0.025, 2.1, 0.06, renk, 1.5);
+    isik.ekle(x, 0.014, zDuvar - ice * 0.12, KAPI - 0.1, 0.004, 0.05, renk, 1.1);
+  }
 
   // ---------- Kabuk: döşeme, cepheler, kolonlar ----------
   function kabukKur(k, g) {
@@ -283,22 +485,26 @@ export function kampusKur(K, s) {
     K.camPanel(D, H - 0.2, kp.x1, H / 2, cz, g, Math.PI / 2, mal.disCam);
     blok(0.12, 0.1, D, mal.metal, kp.x1, 0.05, cz, g, { golge: false });
     for (let z = kp.z0 + 1.45; z < kp.z1 - 0.2; z += 1.45) blok(0.09, H - 0.1, 0.05, mal.alu, kp.x1, H / 2, z, g, { golge: false });
-    // Sol cephe (loft tarafı): sıva duvar; zemin katta koridor köprüye açılır, üst katlarda koridor ucu camdır
-    duvarZ(g, kp.z0, zK0, kp.x0, H, mal.siva, 0.2);
-    duvarZ(g, zK1, kp.z1, kp.x0, H, mal.siva, 0.2);
+    // Sol cephe (loft tarafı): grafit duvar; zemin katta koridor köprüye açılır, üst katlarda koridor ucu camdır
+    duvarZ(g, kp.z0, zK0, kp.x0, H, M.grafit, 0.2);
+    duvarZ(g, zK1, kp.z1, kp.x0, H, M.grafit, 0.2);
     if (k > 0) K.camPanel(zK1 - zK0, H - 0.2, kp.x0, H / 2, (zK0 + zK1) / 2, g, Math.PI / 2, mal.disCam);
-    else blok(0.2, H - 2.5, zK1 - zK0, mal.siva, kp.x0, 2.5 + (H - 2.5) / 2, (zK0 + zK1) / 2, g);
-    // Kolonlar: cephe hattında
+    else blok(0.2, H - 2.5, zK1 - zK0, M.grafit, kp.x0, 2.5 + (H - 2.5) / 2, (zK0 + zK1) / 2, g);
+    // Kolonlar: cephe hattında grafit, dipte ve tepede kat renginde ışık halkası
+    const katRengi = KAT_RENGI[k];
+    const halkaGeo = (r0) => K.onbellek(`kampusKolonHalka${r0}`, () => new THREE.TorusGeometry(r0 + 0.012, 0.012, 6, 40));
     for (const x of [0, 11.6, 22, 33, 44]) {
-      silindir(0.2, 0.2, H, mal.siva, X(x), H / 2, kp.z0 + 0.22, g, { seg: 24 });
-      silindir(0.18, 0.18, H, mal.siva, X(x), H / 2, kp.z1 - 0.2, g, { seg: 24 });
+      for (const [z, r0] of [[kp.z0 + 0.22, 0.2], [kp.z1 - 0.2, 0.18]]) {
+        silindir(r0, r0, H, M.kolon, X(x), H / 2, z, g, { seg: 24 });
+        for (const y of [0.1, H - 0.14]) ekle(halkaGeo(r0), isikMal(katRengi, 1.8), X(x), y, z, g, { rx: Math.PI / 2, golge: false, al: false });
+      }
     }
     // Kat ışıkları: yalnızca kampüs görünümünde ve odaklanınca yanar (genel kuşbakışında her pikselin maliyetini artırır)
     K.noktaIsik(0xfff0dc, 11, 30, cx, 2.6, (zK0 + zK1) / 2, g).userData.kampusIsigi = true;   // kat başına tek ışık (ışık sayısı her pikselin maliyetini artırır)
-    // Koridor zemini ve tavan altı ışık şeridi
+    // Koridor: grafit terrazzo ve zeminde devre yolu grafiği (ışık şeritleri cam bölmelerin üstündedir)
     const koridor = { x0: kp.x0, x1: kp.x1, z0: zK0, z1: zK1 };
-    zeminKapla(K, g, mal.betonUst, koridor, false);       // kampüs zemin yansıması kullanmaz (yansıma geçişi kampüsü çizmez)
-    for (let x = kp.x0 + 3; x < kp.x1 - 1; x += 4.4) blok(1.4, 0.03, 0.12, M.sicakIsik, x, DUVAR - 0.05, (zK0 + zK1) / 2, g, { golge: false, al: false });
+    zeminKapla(K, g, terrazzo(K, 'koyu', G, zK1 - zK0), koridor, false);   // kampüs zemin yansıması kullanmaz (yansıma geçişi kampüsü çizmez)
+    koridorGrafigi(k, g);
     // Kat numarası: koridorun başında büyük yazı ve kat yön panosu
     const kt = KAMPUS_KATLARI[k];
     const yp = pano(g, X(12.6), 1.55, zK1 - 0.08, Math.PI, 1.6, 1.0, (c, w, h) => {
@@ -320,6 +526,94 @@ export function kampusKur(K, s) {
     kamera(g, kp.x1 - 0.2, 2.55, (zK0 + zK1) / 2, -Math.PI / 2);
     kamera(g, X(13), 2.55, zK0 + 0.1, 0);
     for (const x of [16, 28, 40]) cikisTabelasi(g, X(x), 2.45, (zK0 + zK1) / 2);
+  }
+
+  // Odanın koridor kapıları (plan x'i); duvarsız (koridora açık) odalarda null
+  function kapiKonumlari(oda) {
+    if (oda.tur === 'yoneticiOfis' || oda.tur === 'kucukToplanti') return [oda.x0 + 1.2, oda.x1 - 1.2];
+    if (oda.tur === 'resepsiyon' || oda.tur === 'sosyal') return null;
+    if (oda.tur === 'ceo') return [oda.x0 + 2.0];
+    return [oda.sira === 'arka' ? oda.x1 - 1.0 : oda.x0 + 1.0];
+  }
+
+  // Koridor zemin grafiği: baskılı devre izi. Ortada iki paralel ana hat (kat renginde), her odanın kapısına
+  // 45° kırılan bir dal ve ucunda halka (via); dalın yanında departman adı. Koridorun başında büyük kat numarası.
+  // Tek tuval, tek çizim; saydam ve derinlik yazmaz (yol ızgarasına girmez).
+  function koridorGrafigi(k, g) {
+    const kat = KAMPUS_KATLARI[k], katRengi = KAT_RENGI[k], G = KAMPUS.G, D = KAMPUS.KORIDOR;
+    const W = K.hafif ? 2048 : 4096, Hh = Math.round((W * D) / G), ppm = W / G;
+    const dallar = [];
+    for (const oda of kat.odalar) {
+      const s = oda.sira === 'arka' ? -1 : 1, renk = aksanRengi(oda, k);
+      if (oda.tur === 'merdiven') dallar.push({ x: 0.9, s, renk: '#34d399', ad: 'MERDİVEN' }, { x: 8.15, s, renk: '#34d399', ad: '' });
+      else if (oda.tur === 'asansor') dallar.push({ x: 2.7, s, renk: katRengi, ad: 'ASANSÖR' });
+      else if (oda.tur === 'wc') dallar.push({ x: 8.6, s, renk: '#94a3b8', ad: 'WC' });
+      else {
+        const kapilar = kapiKonumlari(oda);
+        (kapilar ?? [(oda.x0 + oda.x1) / 2]).forEach((x, i) => dallar.push({ x, s, renk, ad: i ? '' : oda.ad, gen: oda.x1 - oda.x0 - 0.6 }));
+      }
+    }
+    const t = tabela(K, g, G, D, W, Hh, (c, w, h) => {
+      const px = (m) => m * ppm, zm = h / 2, bus = px(0.13);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      // Büyük kat numarası: köprü ve asansör girişinde (çekirdeğin geri kalanı izometrik açıda WC bloğunun
+      // arkasında kalır), kontur yazı ve altında "KAT"
+      c.save();
+      c.textBaseline = 'middle';
+      const no = String(k + 1).padStart(2, '0');
+      c.font = `800 ${Math.round(px(1.15))}px system-ui, "Segoe UI", sans-serif`;
+      c.lineWidth = px(0.03);
+      c.strokeStyle = katRengi;
+      c.fillStyle = katRengi;
+      c.globalAlpha = 0.3;
+      c.fillText(no, px(0.3), zm + px(0.02));
+      c.globalAlpha = 0.95;
+      c.strokeText(no, px(0.3), zm + px(0.02));
+      c.font = `700 ${Math.round(px(0.17))}px system-ui, "Segoe UI", sans-serif`;
+      c.fillText('KAT', px(0.36), zm + px(0.62));
+      c.restore();
+      // Ana hat: iki paralel iz, uçlarda halka
+      c.strokeStyle = katRengi;
+      c.lineWidth = px(0.045);
+      c.globalAlpha = 0.9;
+      for (const s of [-1, 1]) {
+        c.beginPath(); c.moveTo(px(12.0), zm + s * bus); c.lineTo(px(G - 0.6), zm + s * bus); c.stroke();
+        c.beginPath(); c.arc(px(12.0) - px(0.08), zm + s * bus, px(0.08), 0, 7); c.stroke();
+      }
+      // Dallar: ana hattan 45° kırılıp kapıya uzanır
+      for (const d of dallar) {
+        const yon = d.s, x = px(d.x), z0 = zm + yon * bus, kir = px(0.42), uc = zm + yon * (h / 2 - px(0.3));
+        const bas = d.x < 12 ? x : x - kir;              // çekirdek dalları ana hattın başlangıcından önce: düz iner
+        c.strokeStyle = d.renk;
+        c.fillStyle = d.renk;
+        c.lineWidth = px(0.04);
+        c.globalAlpha = 0.95;
+        c.beginPath();
+        if (d.x < 12) { c.moveTo(x, zm + yon * px(0.55)); c.lineTo(x, uc); }
+        else { c.moveTo(bas, z0); c.lineTo(x, z0 + yon * kir); c.lineTo(x, uc); }
+        c.stroke();
+        if (d.x >= 12) { c.beginPath(); c.arc(bas, z0, px(0.055), 0, 7); c.fill(); }
+        c.lineWidth = px(0.03);
+        c.beginPath(); c.arc(x, uc, px(0.09), 0, 7); c.stroke();
+        c.beginPath(); c.arc(x, uc, px(0.035), 0, 7); c.fill();
+        if (d.ad) {
+          c.font = `700 ${Math.round(px(0.17))}px system-ui, "Segoe UI", sans-serif`;
+          c.textBaseline = 'middle';
+          c.textAlign = 'left';
+          c.globalAlpha = 0.9;
+          c.fillText(K.kisalt(c, d.ad.toLocaleUpperCase('tr-TR'), px(Math.max(1.0, Math.min(3.2, d.gen ?? 1.6)))), x + px(0.18), uc - yon * px(0.27));
+        }
+      }
+      c.globalAlpha = 1;
+    }, 0.9);
+    t.malzeme.depthWrite = false;
+    t.malzeme.roughness = 0.4;
+    t.nesne.rotation.x = -Math.PI / 2;
+    t.nesne.position.set(X(G / 2), 0.016, (zK0 + zK1) / 2);
+    t.nesne.renderOrder = 1;
+    t.nesne.userData.gecilir = true;
+    return t;
   }
 
   // ---------- Çekirdek: merdiven, asansörler, WC ----------
@@ -407,6 +701,9 @@ export function kampusKur(K, s) {
     kapiTabelasi(K, g, { x: X(5.33), y: 2.15, z: Z(11.75), ry: -Math.PI / 2, baslik: 'IDF · KAT NETWORK', gen: 0.8, renk: '#38bdf8' });
     sondurucu(g, X(5.25), Z(12.25));
     kartOkuyucu(g, X(5.33), Z(11.25), -1);
+    // Asansör holünde biyofilik yosun duvar ve üstünde kat renginde çizgi ışık
+    yosunPanel(g, X(0.14), 1.4, Z(11.0), Math.PI / 2, 2.0, 2.0);
+    isik.ekle(X(0.17), 2.5, Z(11.0), 0.03, 0.025, 2.1, KAT_RENGI[k], 1.6);
   }
   function wcBlogu(k, g) {
     const bolum = [['Kadın WC', 5.6, 7.6, '#ec4899', 'kadin'], ['Erkek WC', 7.6, 9.6, '#3b82f6', 'erkek'], ['Engelli WC', 9.6, 11.6, '#0ea5e9', 'engelli']];
@@ -448,7 +745,8 @@ export function kampusKur(K, s) {
       g.add(p);
       void ad;
     }
-    sivaDuvarX(g, X(5.6), X(11.6), zK1, [X(6.6), X(8.6), X(10.6)], 1);
+    sivaDuvarX(g, X(5.6), X(11.6), zK1, [X(6.6), X(8.6), X(10.6)], 1, M.grafit);
+    for (const x of [6.6, 8.6, 10.6]) isik.ekle(X(x), 2.16, zK1 - 0.07, KAPI, 0.02, 0.02, '#cbd5e1', 1.2);
   }
 
   // ---------- Departman ve oda donanımları ----------
@@ -463,6 +761,7 @@ export function kampusKur(K, s) {
       const yerel = n === 1 ? gen / 2 : arka ? 1.25 + i * MASA_ARALIK : gen - 1.25 - i * MASA_ARALIK;
       const x = X(oda.x0 + yerel);
       const z = arka ? Z(3.9) : Z(12.1);
+      paravan(g, x, z, aksanRengi(oda, k));
       if (bu[i]) {
         const o = masaKur(g, bu[i], sira++, x, z, Math.PI, k);
         if (o) { o.departman = oda.id; sonuc.odalar.push(o); }
@@ -506,13 +805,15 @@ export function kampusKur(K, s) {
       K.haliKur(g, 4.0, 3.0, 0xb8ab97, a.xm - 0.2, Z(3.8), false, 'modern');
       bitki(g, a.x1 - 0.5, Z(0.9), 1.5);
       bitki(g, a.x0 + 0.5, Z(1.0), 1.2);
+      haleSarkit(g, a.xm, Z(2.6), 0.7, AKSAN.ceo, 2.4, 1.6);
     },
     kurul(k, g, a) {
       yumusak(4.4, 0.06, 1.4, M.mese, a.xm, 0.75, Z(3.2), g, { r: 0.04 });
       for (const dx of [-1.6, 0, 1.6]) blok(0.3, 0.72, 0.6, M.ayak, a.xm + dx, 0.37, Z(3.2), g);
-      for (let i = 0; i < 5; i++) for (const sz of [-1, 1]) K.koltukKur(g, a.xm - 1.8 + i * 0.9, Z(3.2 + sz * 1.05), sz > 0 ? Math.PI : 0, M.deri);
-      K.koltukKur(g, a.x0 + 0.95, Z(3.2), Math.PI / 2, M.deri);
-      K.koltukKur(g, a.x1 - 0.95, Z(3.2), -Math.PI / 2, M.deri);
+      for (let i = 0; i < 5; i++) for (const sz of [-1, 1]) K.koltukKur(g, a.xm - 1.8 + i * 0.9, Z(3.2 + sz * 1.05), sz > 0 ? Math.PI : 0, M.kumasMor);
+      K.koltukKur(g, a.x0 + 0.95, Z(3.2), Math.PI / 2, M.kumasMor);
+      K.koltukKur(g, a.x1 - 0.95, Z(3.2), -Math.PI / 2, M.kumasMor);
+      sarkitCizgi(g, a.xm, Z(3.2), 3.6, AKSAN['yonetim-kurulu'], 2.35, 1.5);
       pano(g, a.xm, 1.6, Z(0.3), 0, 2.8, 1.4, (c, w, h) => {
         c.fillStyle = '#0b0f24';
         c.fillRect(0, 0, w, h);
@@ -523,7 +824,7 @@ export function kampusKur(K, s) {
         c.font = '500 22px system-ui';
         ['Stratejik plan', 'Bütçe ve yatırım', 'Kampüs yol haritası'].forEach((s2, i) => c.fillText(`•  ${s2}`, 34, 120 + i * 38));
       }, 0.5);
-      for (let i = 0; i < 6; i++) blok(0.5, 1.6, 0.05, M.akustik, a.x0 + 0.1, 1.4, Z(0.8 + i * 0.85), g, { ry: Math.PI / 2 });
+      lamelDuvar(g, 'z', Z(0.5), Z(5.9), a.x0 + 0.1, 1, 2.3);
     },
     yoneticiOfis(k, g, a) {
       camDuvar(K, g, 'z', kp.z0, zK0, X((a.oda.x0 + a.oda.x1) / 2), CAM);
@@ -586,7 +887,31 @@ export function kampusKur(K, s) {
         c.font = '500 22px system-ui';
         c.fillText('Kampüs · Ana giriş ve resepsiyon', 32, 132);
       }, 0.7);
-      blok(2.8, 2.4, 0.1, M.koyu, a.x0 + 2.4, 1.2, Z(13.38), g);
+      blok(2.8, 2.4, 0.1, yosunMalzemesi(K), a.x0 + 2.4, 1.2, Z(13.38), g);                  // biyofilik logo duvarı
+      blok(2.92, 0.06, 0.18, M.lamel, a.x0 + 2.4, 2.43, Z(13.38), g, { golge: false });
+      for (const dx of [-1.43, 1.43]) blok(0.06, 2.46, 0.18, M.lamel, a.x0 + 2.4 + dx, 1.23, Z(13.38), g, { golge: false });
+      haleSarkit(g, a.x0 + 2.4, Z(11.7), 1.25, AKSAN.resepsiyon, 2.5, 2.2);
+      haleSarkit(g, a.x0 + 2.4, Z(11.7), 0.85, KAT_RENGI[1], 2.42, 1.6);
+      const zl = tabela(K, g, 2.2, 2.2, 512, 512, (c, w) => {
+        c.strokeStyle = '#b593e8';
+        c.lineWidth = 7;
+        c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 14, 0, 7); c.stroke();
+        c.strokeStyle = '#38d6e8';
+        c.lineWidth = 3;
+        c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 34, 0, 7); c.stroke();
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = '#e9e4f5';
+        c.font = '800 96px system-ui, "Segoe UI", sans-serif';
+        c.fillText('PINAR', w / 2, w / 2 - 34);
+        c.fillStyle = '#b593e8';
+        c.fillText('HQ', w / 2, w / 2 + 66);
+      }, 0.35);
+      zl.malzeme.depthWrite = false;
+      zl.nesne.rotation.x = -Math.PI / 2;
+      zl.nesne.position.set(a.x0 + 5.0, 0.016, Z(11.1));
+      zl.nesne.renderOrder = 1;
+      zl.nesne.userData.gecilir = true;
       pano(g, a.x0 + 2.4, 1.9, Z(13.46), 0, 2.6, 0.7, (c, w, h) => { c.fillStyle = "#0b0f24"; c.fillRect(0, 0, w, h); c.fillStyle = "#ffffff"; c.font = "800 78px system-ui"; c.fillText("PINAR", 30, 100); c.fillStyle = "#b593e8"; c.fillText("HQ", 280, 100); c.fillStyle = "#aab3e0"; c.font = "500 22px system-ui"; c.fillText("Hoş geldiniz · Welcome", 32, 132); }, 0.7);
       void logo;
       // Bekleme salonu
@@ -627,10 +952,11 @@ export function kampusKur(K, s) {
       const oturma = [];
       for (let s = 0; s < 4; s++) for (let i = 0; i < 5; i++) {
         const x = a.x0 + 3.0 + s * 1.35, z = Z(10.8 + i * 1.0);
-        sandalye(g, x, z, -Math.PI / 2, M.akustik);
+        sandalye(g, x, z, -Math.PI / 2, M.kumasMor);
         oturma.push({ x, z, ry: -Math.PI / 2, yuk: 0.5 });
       }
-      for (let i = 0; i < 4; i++) blok(0.05, 1.6, 0.6, M.akustik, a.x1 - 0.1, 1.4, Z(10.6 + i * 1.5), g);
+      lamelDuvar(g, 'z', Z(10.0), Z(15.8), a.x1 - 0.1, -1, 2.4);
+      isik.ekle(ekranX + 1.51, 0.05, Z(13.4), 0.02, 0.03, 3.96, AKSAN.konferans, 1.8);
       return { oturma, bak: [ekranX, KAT_Y * k + 1.7, Z(12.75)] };
     },
     kafeterya(k, g, a) {
@@ -655,7 +981,12 @@ export function kampusKur(K, s) {
         }
       }
       bitki(g, a.x1 - 0.5, Z(15.4), 1.3);
-      for (let i = 0; i < 3; i++) silindir(0.22, 0.05, 0.25, mal.sicak, a.x0 + 2.5 + i * 1.8, 2.3, Z(12.9), g, { seg: 16, golge: false });
+      for (const [mx, mz] of masalar) {
+        ekle(kureGeo(0.15, 20), M.sicakIsik, mx, 2.15, mz, g, { golge: false, al: false });
+        blok(0.006, DUVAR - 2.28, 0.006, mal.alu, mx, (DUVAR + 2.28) / 2, mz, g, { golge: false, al: false });
+      }
+      isik.ekle(tx + 0.38, 0.95, Z(13.1), 0.012, 0.02, 3.0, AKSAN.kafeterya, 1.4);     // tezgâh kenarı
+      bitki(g, a.x1 - 0.45, Z(10.1), 1.2);
       return {
         oturma,
         duraklar: {
@@ -681,6 +1012,8 @@ export function kampusKur(K, s) {
         p.scale.y = 0.7;
       }
       bitki(g, a.x0 + 0.5, Z(15.4), 1.4);
+      bitki(g, a.x1 - 0.5, Z(15.5), 1.6);
+      haleSarkit(g, a.xm, Z(13.4), 0.9, AKSAN.sosyal, 2.45, 1.7);
       return { oturma };
     },
     yazilim(k, g, a) {
@@ -804,21 +1137,21 @@ export function kampusKur(K, s) {
       for (const xm of [(a.x0 + a.xm) / 2, (a.xm + a.x1) / 2]) {
         yumusak(1.4, 0.04, 0.9, M.mese, xm, 0.74, Z(13.0), g, { r: 0.03 });
         blok(0.12, 0.72, 0.5, M.ayak, xm, 0.37, Z(13.0), g);
-        for (const [dx, dz, ry] of [[-0.45, -0.75, 0], [0.45, -0.75, 0], [-0.45, 0.75, Math.PI], [0.45, 0.75, Math.PI]]) sandalye(g, xm + dx, Z(13.0) + dz, ry);
+        for (const [dx, dz, ry] of [[-0.45, -0.75, 0], [0.45, -0.75, 0], [-0.45, 0.75, Math.PI], [0.45, 0.75, Math.PI]]) sandalye(g, xm + dx, Z(13.0) + dz, ry, M.keceLila);
         pano(g, xm, 1.6, Z(15.8), Math.PI, 1.4, 0.8, (c, w, h) => { c.fillStyle = '#0b0f24'; c.fillRect(0, 0, w, h); c.fillStyle = '#8b93c7'; c.font = '600 30px system-ui'; c.fillText('Toplantı odası', 24, h / 2); }, 0.4);
       }
     },
     sessiz(k, g, a) {
       for (const z of [Z(12.2), Z(14.7)]) {
-        yumusak(a.g - 0.4, 2.2, 0.08, M.kece, a.xm, 1.1, z - 0.9, g, { r: 0.02 });
+        yumusak(a.g - 0.4, 2.2, 0.08, M.keceAdacayi, a.xm, 1.1, z - 0.9, g, { r: 0.02 });
         masa(g, a.xm, z, Math.PI, { monitor: 1, gen: 1.2 });
       }
     },
     telefon(k, g, a) {
       for (let i = 0; i < 3; i++) {
         const z = Z(11.4 + i * 1.5);
-        for (const dx of [-0.55, 0.55]) blok(0.05, 2.2, 1.2, M.kece, a.xm + dx, 1.1, z + 0.4, g);
-        blok(1.15, 2.2, 0.05, M.kece, a.xm, 1.1, z + 1.0, g);
+        for (const dx of [-0.55, 0.55]) blok(0.05, 2.2, 1.2, M.kumasCam, a.xm + dx, 1.1, z + 0.4, g);
+        blok(1.15, 2.2, 0.05, M.kumasCam, a.xm, 1.1, z + 1.0, g);
         blok(1.1, 0.04, 0.05, M.sicakIsik, a.xm, 2.18, z + 0.4, g, { golge: false, al: false });
         sandalye(g, a.xm, z + 0.55, Math.PI);
       }
@@ -827,6 +1160,7 @@ export function kampusKur(K, s) {
       // Yükseltilmiş döşeme, iki sıra raf (soğuk koridor ortada), hassas klima, gazlı söndürme
       for (let s2 = 0; s2 < 2; s2++) sunucuSirasi(g, a.x0 + 1.5, 9, Z(1.4 + s2 * 2.6), s2 ? Math.PI : 0);
       blok(6.2, 2.1, 0.03, mal.cam, a.x0 + 4.1, 1.05, Z(2.7), g, { golge: false, al: false });     // soğuk koridor kapağı
+      for (const dz of [-0.55, 0.55]) isik.ekle(a.x0 + 4.1, 0.02, Z(2.7) + dz, 5.8, 0.006, 0.05, AKSAN.sunucu, 1.3);
       for (const z of [Z(0.6), Z(2.8)]) {
         yumusak(1.0, 2.0, 0.85, M.gri, a.x1 - 0.7, 1.0, z, g, { r: 0.03 });
         blok(0.7, 0.4, 0.02, M.koyu, a.x1 - 0.7, 1.5, z + 0.43, g, { golge: false });
@@ -994,12 +1328,15 @@ export function kampusKur(K, s) {
     if (oda.tur === 'merdiven') return { sinir, ek: merdivenSalonu(k, g, oda) };
     if (oda.tur === 'asansor') { asansorBlogu(k, g); return { sinir }; }
     if (oda.tur === 'wc') { wcBlogu(k, g); return { sinir }; }
-    // Zemin kaplaması
-    const zeminTuru = ['sunucu', 'networkOda', 'ups', 'yedekleme'].includes(oda.tur) ? 'teknik'
-      : ['kafeterya', 'resepsiyon', 'depo', 'donanim', 'netLab'].includes(oda.tur) ? 'beton' : 'hali';
-    if (zeminTuru === 'teknik') blok(a.g, 0.012, zb - za, izgaraMalzemesi(K, 'teknik', a.g, zb - za, 0.6, '#d9dce1', '#a7adb6'), a.xm, 0.006, (za + zb) / 2, g, { golge: false });
-    else if (zeminTuru === 'hali') blok(a.g - 0.04, 0.012, zb - za - 0.04, M.hali[Math.abs(Math.round(oda.x0 * 7 + k * 3)) % M.hali.length], a.xm, 0.006, (za + zb) / 2, g, { golge: false });
-    else zeminKapla(K, g, mal.betonUst, sinir, false);
+    // Zemin kaplaması: ofislerde aksan tonlu halı karosu, yönetimde ceviz parke, karşılama ve kafeteryada açık
+    // terrazzo, teknik odalarda yükseltilmiş döşeme, atölyelerde epoksi
+    const aksan = aksanRengi(oda, k), zd = zb - za;
+    const zeminTuru = Object.keys(ZEMIN).find((t) => ZEMIN[t].includes(oda.tur)) ?? 'hali';
+    const zeminMal = zeminTuru === 'teknik' ? izgaraMalzemesi(K, 'teknik2', a.g, zd, 0.6, '#c9ced8', '#8e96a6')
+      : zeminTuru === 'ahsap' ? malzeme(`kampus:parke:${a.g}x${zd}`, () => K.pbr('rectangular_parquet', a.g / 2.4, zd / 2.4, { color: 0xd2b896, roughness: 0.55, envMapIntensity: 0.35 }))
+        : zeminTuru === 'terrazzo' ? terrazzo(K, 'acik', a.g, zd)
+          : zeminTuru === 'epoksi' ? M.epoksi : haliKarosu(K, aksan, a.g, zd);
+    blok(a.g - 0.02, 0.012, zd - 0.02, zeminMal, a.xm, 0.006, (za + zb) / 2, g, { golge: false });
     // Yan duvarlar: sıra içinde komşu odaya göre (sıva odaların yanları sıvadır)
     const kat = KAMPUS_KATLARI[k];
     const sag = kat.odalar.find((o) => o.sira === oda.sira && Math.abs(o.x0 - oda.x1) < 0.01);
@@ -1009,17 +1346,14 @@ export function kampusKur(K, s) {
     }
     // Koridor duvarı ve kapı(lar)
     const zDuvar = arka ? zK0 : zK1, ice = arka ? -1 : 1;
-    const kapilar = oda.tur === 'yoneticiOfis' || oda.tur === 'kucukToplanti' ? [a.x0 + 1.2, a.x1 - 1.2]
-      : oda.tur === 'resepsiyon' || oda.tur === 'sosyal' ? null
-        : oda.tur === 'ceo' ? [a.x0 + 2.0]
-          : [arka ? a.x1 - 1.0 : a.x0 + 1.0];
-    if (kapilar && oda.duvar === 'siva') sivaDuvarX(g, a.x0, a.x1, zDuvar, kapilar, ice);
+    const kapilar = kapiKonumlari(oda)?.map(X) ?? null;
+    if (kapilar && oda.duvar === 'siva') sivaDuvarX(g, a.x0, a.x1, zDuvar, kapilar, ice, M.grafit);
     else if (kapilar) {
       // Cam duvar: kapılar arasındaki parçalar ve açık cam kanatlar
       const sirali = [...kapilar].sort((p, q) => p - q);
       let x = a.x0;
       for (const kx of sirali) {
-        camDuvar(K, g, 'x', x, kx + KAPI / 2, zDuvar, CAM, { merkez: kx, gen: KAPI });
+        camDuvar(K, g, 'x', x, kx + KAPI / 2, zDuvar, CAM, { merkez: kx, gen: KAPI, isik: isikMal(aksan, 1.8) });
         // Sürgülü cam kapı: açık, kanat duvara paralel olarak sabit camın önünde (odanın içine açılan kanat geçişi bölerdi)
         const yan = kx + KAPI / 2 + KAPI / 2 - 0.05 <= a.x1 - 0.1 ? 1 : -1;
         const kanatX = kx + yan * (KAPI - 0.05), kanatZ = zDuvar + ice * 0.07;
@@ -1032,9 +1366,21 @@ export function kampusKur(K, s) {
       K.camBolme(x, a.x1, zDuvar, g, CAM);
     }
     if (oda.guvenli && kapilar) kartOkuyucu(g, kapilar[0] + KAPI / 2 + 0.2, zDuvar, -ice);
+    // Departman kimliği: kapı portalı, cam bölmenin altında ve üstünde aksan şeridi (loft odalarıyla aynı dil)
+    for (const kx of kapilar ?? []) kapiPortali(kx, zDuvar, ice, aksan);
+    if (oda.duvar === 'cam') {
+      const parcalar = [];
+      let x = a.x0 + 0.08;
+      for (const kx of [...(kapilar ?? [])].sort((p, q) => p - q)) { parcalar.push([x, kx - KAPI / 2 - 0.06]); x = kx + KAPI / 2 + 0.06; }
+      parcalar.push([x, a.x1 - 0.08]);
+      for (const [xa, xb] of parcalar) if (xb - xa > 0.1) {
+        isik.ekle((xa + xb) / 2, 0.05, zDuvar + ice * 0.05, xb - xa, 0.02, 0.02, aksan, 1.4);
+        if (kapilar) isik.ekle((xa + xb) / 2, CAM - 0.06, zDuvar + ice * 0.05, xb - xa, 0.02, 0.02, aksan, 1.2);
+      }
+    } else isik.ekle(a.xm, DUVAR - 0.1, zDuvar - ice * 0.07, a.g - 0.3, 0.02, 0.02, aksan, 1.2);
     // Kapı tabelası (koridordan okunur)
     const tx = kapilar ? kapilar[0] : a.xm;
-    kapiTabelasi(K, g, { x: tx, y: 2.36, z: zDuvar - ice * 0.05, ry: 0, baslik: oda.ad, gen: Math.min(1.7, Math.max(1.0, a.g - 0.6)), renk: oda.guvenli ? '#f87171' : oda.ajan ? '#38bdf8' : '#b593e8' });
+    kapiTabelasi(K, g, { x: tx, y: 2.36, z: zDuvar - ice * 0.05, ry: 0, baslik: oda.ad, gen: Math.min(1.7, Math.max(1.0, a.g - 0.6)), renk: oda.guvenli ? '#f87171' : aksan });
     // Donanım ve ajan masaları
     const ek = DONANIM[oda.tur]?.(k, g, a) ?? {};
     if (oda.ajan) masalariYerlestir(k, g, oda, a, ekipler);
@@ -1107,6 +1453,7 @@ export function kampusKur(K, s) {
       alan.userData.kampus = true;
       sonuc.mekanlar.push({ id, ad: oda.cekirdek ? `${oda.ad} · ${kat.ad}` : oda.ad, kat: k, sinir, alan, oturma: ek.oturma, duraklar: ek.duraklar, bak: ek.bak, oda, ...(ek.socDuvari ? { socDuvari: ek.socDuvari } : {}), ...(ek.panoYeri ? { panoYeri: ek.panoYeri } : {}) });
     }
+    isik.bas(g);                                          // katın bütün ışık şeritleri: tek çizim
   });
 
   // ---------- Canlı panolar: gerçek panel verisi ----------

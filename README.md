@@ -85,7 +85,9 @@ Three.js ile çizilen etkileşimli ofis. `panel/sunucu.js` MCP sunucusuyla aynı
 - **Yemekhane (çatı):** tik ahşap terasta ceviz pergola ve pirinç kubbe sarkıtlar. Ceviz çıtalı duvar önünde büfe (sıcak yemekler, meyve kâsesi, ekmek sepeti, tabaklar, kahve semaveri), 8 kişilik ortak masa, iki mermer bistro masası, manzaraya dönük teras barı. Molada yemek seçen ajan büfeden tabağını alıp burada yer; mesai dışında ajanlar kış bahçesinde de dinlenir.
 ### Kampüs (üç katlı kurumsal bina)
 
-Loftun sağındaki ikiz kulenin tepesinde, loftla aynı kat seviyelerinde üç katlı teknoloji binası (`moduller/kampus.js`, kat planı `moduller/kampus-plan.js`). Zemin katta loftun lobisinden cam bir gökyüzü köprüsüyle girilir. Arka ve sağ cephe cam giydirme, ön kenar kesittir. Ofis ve laboratuvarların koridor duvarı cam, servis ve teknik odalarınki sıvadır.
+Loftun sağındaki ikiz kulenin tepesinde, loftla aynı kat seviyelerinde üç katlı teknoloji binası (`moduller/kampus.js`, kat planı `moduller/kampus-plan.js`). Zemin katta loftun lobisinden cam bir gökyüzü köprüsüyle girilir. Arka ve sağ cephe cam giydirme, ön kenar kesittir. Ofis ve laboratuvarların koridor duvarı cam, servis ve teknik odalarınki grafit sıvadır.
+
+**İç mekân ("devre yolu"):** koridorlar grafit terrazzo; zeminde baskılı devre izi gibi bir yön grafiği vardır. Kat renginde iki ana hattan her odanın kapısına 45° kırılan bir dal uzanır, ucunda halka ve departmanın adı yazar. Köprü ve asansör girişinde büyük kat numarası bulunur. Her katın bir kimlik rengi (1. kat lavanta, 2. kat camgöbeği, 3. kat çivit), her departmanın bir aksan rengi vardır. Aksan; kapı portalının ışık çubuklarında, cam bölmenin alt ve üst şeridinde, halı karosunun tonunda, masa paravanlarında ve zemin dalının ucunda görünür. Yönetim katında ceviz parke, lamel akustik duvar ve mor kumaş koltuklar kullanılır. Resepsiyonda yosun kaplı logo duvarı, çift hale ışık ve zemine işlenmiş PINAR HQ logosu yer alır. Kafeteryada açık terrazzo ve küre sarkıtlar, asansör holünde yosun duvar, kolonlarda kat renginde ışık halkaları bulunur. Bir kattaki bütün ışık şeritleri tek örnekli ağda (tek çizim çağrısı) çizilir. Koridor grafiği tek tuval dokusudur, yol ızgarasına girmez.
 
 | Kat | Odalar |
 |-----|--------|
@@ -183,7 +185,7 @@ Sahne `panel/index.html` içinde kurulur; loftun parçaları `panel/moduller/` a
 | `cati.js` | Çatı katı: kış bahçesi ve yemekhane |
 | `odadekor.js` | Ajan odalarının role özgü donanımı |
 | `kampus-plan.js` | Kampüsün kat planı ve departman listesi (sunucu da ajan kaydını bununla doğrular) |
-| `kampus.js` | Kampüs binası: kabuk, çekirdek, köprü, teknik avlu, departman odaları, canlı SOC ve sunucu panoları |
+| `kampus.js` | Kampüs binası: kabuk, çekirdek, köprü, teknik avlu, departman odaları, iç mekân dili (devre yolu koridoru, kat ve departman aksan renkleri, ışık şeritleri), canlı SOC ve sunucu panoları |
 | `yonetici.js` | Genel Yönetici odası |
 | `kedi.js` | Kedi modeli, animasyon klipleri (AnimationMixer) ve dolaşma davranışı |
 | `toplanti.js`, `gaming.js`, `mola.js` | Toplantı odası, gaming odası, mola odası ve mutfak |
