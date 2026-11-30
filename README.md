@@ -256,8 +256,14 @@ Ajan durumu yalnızca `src/ajan-durum.js` üzerinden değişir (`calismayaBasla`
 
 ## Onay mekanizması
 
-1. Ajan, dış işlemden önce `onay_iste` çağırır (`tur`: `push`, `deploy`, `eposta` ya da `paylasim`). Kayıt `bekliyor` olarak açılır.
-2. Yönetici terminalden karar verir:
+İlk kurulumda bir kez, kendi terminalinizde imza anahtarını oluşturun. Parolanız sorulur; Ed25519 anahtarı kullanıcı klasörünüzdeki `.pinar-hq/` altına yazılır ve özel anahtar bu parolayla şifrelenir:
+
+```bash
+node onay.js kur
+```
+
+1. Ajan dış işlemden önce `onay_iste` çağırır: `tur` (`push`, `deploy`, `eposta`, `paylasim`), `ozet` ve push ile deploy için çalıştıracağı tam `komut`. Push komutu `git push [-u] <uzak> <dal>` biçimindedir; o anki hedef adres ve gönderilecek commit kayda yazılır.
+2. Yönetici karar verir. `onayla` kaydın komutunu, hedefini ve commit'ini gösterir, parolanızı sorar ve kararı imzalar:
 
    ```bash
    node onay.js listele
@@ -265,28 +271,33 @@ Ajan durumu yalnızca `src/ajan-durum.js` üzerinden değişir (`calismayaBasla`
    node onay.js reddet O-0001 "gerekçe"
    ```
 
-3. `hooks/onay-kapisi.js`, Claude Code her kabuk komutu çalıştırmadan önce devreye girer. Komut bir dış işlemse ve aynı türde geçerli onay yoksa komut çalıştırılmaz.
+3. `hooks/onay-kapisi.js` her kabuk komutundan, dosya yazımından ve kod çalıştıran MCP aracından önce devreye girer. Dış işlem için imzası geçerli, aynı komuta bağlı ve kullanılmamış bir onay yoksa işlem çalışmaz.
 
 Kurallar:
 
-- Onay tek kullanımlıktır ve `ONAY_GECERLILIK_DK` (varsayılan 30) dakika geçerlidir.
-- Onay türe bağlıdır: push onayı deploy işlemini açmaz.
-- MCP'de onay veren araç yoktur. Ajanın `node onay.js onayla …` çalıştırması ve `data/approvals.json` dosyasını değiştirmesi hook tarafından engellenir.
+- Onay yalnızca yöneticinin parolasıyla imzalanmışsa işler. Elle yazılmış ya da sonradan değiştirilmiş kayıt hiçbir işlemi açmaz; panel böyle kayıtları "imzasız (geçersiz)" gösterir.
+- Onay tek kullanımlıktır ve imzalı bir süre için geçerlidir (`ONAY_GECERLILIK_DK`, varsayılan 30). Kullanılan onaylar `.pinar-hq/kullanilan/` defterine yazılır.
+- Onay tam komuta bağlıdır. Push onayı ayrıca hedef adrese ve commit'e bağlıdır: onaydan sonra yeni commit eklenirse ya da uzak adres değişirse geçmez. Onaylı komut tek başına (zincir ya da boru olmadan) ve proje klasöründe çalıştırılır.
+- git ve gh için izin listesi kullanılır. Listede olmayan, takma ad olabilecek ya da tırnak, kaçış veya değişkenle gizlenmiş alt komutlar onaya düşer.
+- Yasak: git yapılandırmasını değiştirmek (alias, hooksPath, credential vb.), `GIT_*` ortam değişkenleri, kimlik bilgisi okumak (`git credential`, `gh auth token`), başka bir ajan CLI'ı başlatmak, kodlanmış PowerShell komutu, ajanın `node onay.js` ile karar vermesi ya da anahtar kurması.
+- Çalıştırılan betikler (`node`, `python`, `bash`, `pwsh`, `npm run`, `npm test`, `npm install`) ve göreli içe aktarmaları taranır; push betik içinden yapılamaz.
+- Kapının dosyaları ve ayarları ajanlara karşı korunur: `hooks/`, `onay.js`, `src/onaylar.js`, `src/dis-islem.js`, `src/araclar/onay-iste.js`, `.claude/settings*.json`, `.mcp.json`, `.git/`, `~/.gitconfig`, `~/.claude/settings*.json`, `.pinar-hq/` ve kabuk profilleri. Bunları yönetici Claude Code dışında düzenler.
+- Hook çalışamazsa ya da girdisi okunamazsa işlem engellenir (ayar dosyasındaki `|| exit 2` dahil).
 - `.env` dosyasının `git add` ile eklenmesi ya da ağ komutlarıyla gönderilmesi engellenir.
-- Hook denetimi çalıştıramazsa işlemi engeller. Yalnızca hook girdisi hiç okunamıyorsa komuta izin verir.
 
 Sınırlar:
 
-- Tanıma, `src/dis-islem.js` içindeki komut desenlerine dayanır. Listede olmayan bir araçla ya da bir betiğin içinden yapılan gönderim yakalanmaz; yeni araç kullanmaya başladığınızda deseni ekleyin.
-- Engelleme yalnızca hook'un yüklü olduğu Claude Code oturumlarında geçerlidir. Kendi terminalinizde çalıştırdığınız komutları kapsamaz.
-- Hook dosyalarının kendisi (`hooks/`, `.claude/settings.json`, `src/onaylar.js`) düzenlemeye karşı korunmaz; bu dosyalardaki değişiklikleri gözden geçirin.
+- Ajan ile yönetici aynı işletim sistemi hesabında çalışır. Kapı, kazara ya da talimatla yapılan dış işlemleri durdurur ve kasıtlı atlatmayı belirgin biçimde zorlaştırır; ama mutlak bir güvenlik sınırı değildir. Örneğin komutu dizge parçalarından kuran bir betik, betiklerin doğrudan attığı ağ istekleri ya da aynı hesabın Claude Code dışından dosya değiştirmesi yakalanmaz.
+- Gerçek sınır için: GitHub'da dal koruması ya da ruleset açın (main'e doğrudan push, zorla push ve silme kapalı); ajanın oturumunda push yetkili kimlik bilgisi bırakmayın (ör. her push'ta onay isteyen bir anahtar); gerekirse kapı dosyalarını yönetici yetkisiyle yazılabilen bir klasöre ve Claude Code yönetilen ayarlarına taşıyın.
+- Engelleme yalnızca hook'un yüklü olduğu Claude Code oturumlarında geçerlidir; kendi terminalinizdeki komutları kapsamaz. Ayar dosyasındaki değişiklikler yeni oturumda etkinleşir.
 
 ## Mimari
 
 ```
 index.js               giriş: veri hazırlığı, araç kaydı, stdio bağlantısı
 onay.js                yönetici onay CLI'ı
-hooks/onay-kapisi.js   PreToolUse hook'u
+hooks/onay-kapisi.js   PreToolUse hook'u (giriş; hata olursa engeller)
+hooks/kapi-*.mjs       komut sınıflandırıcı, imza doğrulama, korunan yollar (yalnızca node: modülleri)
 src/yollar.js          klasör yolları, .env yükleme
 src/depo.js            JSON okuma/yazma (atomik), varsayılan veriler
 src/ajan-durum.js      ajan durumlarının tek değişim noktası

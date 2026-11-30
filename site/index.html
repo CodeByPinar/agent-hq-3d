@@ -306,7 +306,7 @@
       <li><b>6</b>ajan durumu, her biri bir renk</li>
       <li><b>2</b>bina: loft ve üç katlı kampüs</li>
       <li><b>31</b>çalışan, 18 departman</li>
-      <li><b>30</b>dakika geçerli, tek kullanımlık onay</li>
+      <li><b>1</b>onay = 1 komut, parolanızla imzalı</li>
     </ul>
   </header>
 
@@ -396,9 +396,9 @@
         <div class="adim-metin">
           <span class="adim-no">ADIM 4</span>
           <h3>Kritik işler size sorulur</h3>
-          <p>Push, deploy, e-posta ya da paylaşımdan önce ajan <code>onay_iste</code> ile onay ister. Kararı yalnızca siz, kendi terminalinizden verirsiniz. Onay yoksa Claude Code'daki onay kapısı komutu çalıştırmaz.</p>
+          <p>Push, deploy, e-posta ya da paylaşımdan önce ajan <code>onay_iste</code> ile çalıştıracağı tam komutu bildirir. Siz kendi terminalinizden komutu, hedefi ve commit'i görür, parolanızla onaylarsınız. Onay yalnızca o komut için, bir kez geçerlidir; imzasız ya da değiştirilmiş onay hiçbir işlemi açmaz.</p>
           <div class="terminal"><div class="bas"><i></i><i></i><i></i><span>Kodcu → MCP · sanal-ofis</span></div>
-<pre><span class="t-k">›</span> <span class="t-a">onay_iste</span> <span class="t-k">tur=</span><span class="t-s">"push"</span> <span class="t-k">ozet=</span><span class="t-s">"Giriş hatası düzeltmesini main dalına gönder"</span>
+<pre><span class="t-k">›</span> <span class="t-a">onay_iste</span> <span class="t-k">tur=</span><span class="t-s">"push"</span> <span class="t-k">komut=</span><span class="t-s">"git push origin main"</span>
 <span class="t-ok">✓ O-0001 (git push) bekliyor. İşlem onaylanana dek engelli.</span>
 <span class="t-k">$</span> <span class="t-a">node onay.js onayla</span> <span class="t-s">O-0001</span>    <span class="t-k"># sizin terminalinizde</span></pre></div>
         </div>
@@ -522,7 +522,7 @@
 
       <figure>
         <div class="sema-kaydir">
-          <svg viewBox="0 0 900 240" role="img" aria-label="Ajanın git push komutu önce onay kapısı hook'una gelir; hook approvals.json dosyasını okur; geçerli onay varsa komut bir kez çalışır, yoksa engellenir. Onayı yalnızca yönetici node onay.js onayla ile yazar.">
+          <svg viewBox="0 0 900 240" role="img" aria-label="Ajanın git push komutu önce onay kapısı hook'una gelir; hook approvals.json dosyasındaki onayın imzasını, komutunu, hedefini ve commit'ini denetler; geçerli onay varsa komut bir kez çalışır, yoksa engellenir. Onayı yalnızca yönetici node onay.js onayla ile parolasını girerek imzalar.">
             <defs>
               <marker id="ok2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
               <marker id="ok-yesil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker>
@@ -556,7 +556,7 @@
             <text class="ok-yazi" x="606" y="226" style="fill:#f87171">onay yok</text>
           </svg>
         </div>
-        <figcaption><b>Onay kapısı.</b> Claude Code her kabuk komutundan önce hook'u çalıştırır. Komut bir dış işlemse (push, deploy, e-posta, paylaşım) ve aynı türde geçerli onay yoksa komut çalışmaz. Onay tek kullanımlıktır, türe bağlıdır ve 30 dakika geçerlidir. Ajanın kendi kendine onay vermesi ya da onay dosyasını değiştirmesi de hook tarafından engellenir.</figcaption>
+        <figcaption><b>Onay kapısı.</b> Claude Code her kabuk komutundan, dosya yazımından ve kod çalıştıran MCP aracından önce hook'u çalıştırır. Dış işlem (push, deploy, e-posta, paylaşım) için yöneticinin parolasıyla imzalanmış, o komuta bağlı ve kullanılmamış bir onay yoksa işlem çalışmaz. Push onayı ayrıca hedef adrese ve commit'e bağlıdır. git ve gh için izin listesi kullanılır; gizlenmiş ya da bilinmeyen alt komutlar onaya düşer, çalıştırılan betikler taranır ve kapının kendi dosyaları ajanlara karşı korunur. <b>Sınır:</b> ajanla siz aynı işletim sistemi hesabındasınız; kapı kazara ve talimatla yapılan işlemleri durdurur, kasıtlı atlatmayı zorlaştırır ama mutlak değildir. Kesin sınır için GitHub'da dal korumasını açın.</figcaption>
       </figure>
     </div>
   </section>
@@ -776,6 +776,8 @@
         <div class="kod"><code>/hooks</code><button class="kopyala" type="button">Kopyala</button></div>
         <div class="kod"><code>/agents</code><button class="kopyala" type="button">Kopyala</button></div>
         <p class="not"><b>Beklenen:</b> <code>/mcp</code> sunucunun 15 aracını, <code>/hooks</code> PreToolUse altında <code>onay-kapisi.js</code>'i, <code>/agents</code> 31 ajanı gösterir.</p>
+        <p>Onay vermek için imza anahtarınızı bir kez oluşturun. Bu komutu Claude Code'da değil, kendi terminalinizde çalıştırın; belirlediğiniz parola her onayda sorulur ve hiçbir dosyaya yazılmaz:</p>
+        <div class="kod"><code>node onay.js kur</code><button class="kopyala" type="button">Kopyala</button></div>
         <p class="not ipucu"><b>İpucu:</b> Hook ya da sunucu görünmüyorsa Claude Code'dan çıkın (<code>/exit</code>) ve aynı klasörde yeniden başlatın.</p>
       </div></div>
 
@@ -830,7 +832,7 @@
         <div class="kod"><code>git commit -m "Kısa ve açıklayıcı mesaj"</code><button class="kopyala" type="button">Kopyala</button></div>
       <h4>Uzak depoya gönderin</h4>
       <div class="kod"><code>git push</code><button class="kopyala" type="button">Kopyala</button></div>
-      <p>Bu komutu kendi terminalinizde çalıştırdığınızda doğrudan gider. Claude Code içindeki bir ajan çalıştırmak isterse onay kapısı devreye girer: ajan <code>onay_iste</code> ile <code>push</code> türünde kayıt açar, siz ayrı bir terminalden onaylarsınız. Onay tek kullanımlıktır ve 30 dakika geçerlidir.</p>
+      <p>Bu komutu kendi terminalinizde çalıştırdığınızda doğrudan gider. Claude Code içindeki bir ajan çalıştırmak isterse onay kapısı devreye girer: ajan <code>onay_iste</code> ile tam komutu bildirir, siz ayrı bir terminalden komutu, hedefi ve commit'i görüp parolanızla onaylarsınız. Onay yalnızca o komut için, bir kez ve 30 dakika geçerlidir.</p>
       <div class="kod"><code>node onay.js listele</code><button class="kopyala" type="button">Kopyala</button></div>
         <div class="kod"><code>node onay.js onayla O-0001</code><button class="kopyala" type="button">Kopyala</button></div>
     </div>
@@ -878,8 +880,9 @@
             <tr><td><code>npm run check</code></td><td>Sunucu dosyasında sözdizimi denetimi</td></tr>
             <tr><td><code>npm run varliklar</code></td><td>Eksik 3B varlıkları indirir</td></tr>
             <tr><td><code>npm run kampus</code></td><td>Eksik kampüs ajanlarını geri ekler (<code>--deneme</code> ile yalnızca gösterir)</td></tr>
+            <tr><td><code>node onay.js kur</code></td><td>İmza anahtarını oluşturur; parolanızı belirlersiniz (bir kez)</td></tr>
             <tr><td><code>node onay.js listele</code></td><td>Bekleyen onayları ve son kararları gösterir</td></tr>
-            <tr><td><code>node onay.js onayla &lt;id&gt;</code></td><td>Bir dış işlemi onaylar (ajanlar bu komutu çalıştıramaz)</td></tr>
+            <tr><td><code>node onay.js onayla &lt;id&gt;</code></td><td>Komutu, hedefi ve commit'i gösterir; parolanızla imzalayıp onaylar (ajanlar çalıştıramaz)</td></tr>
             <tr><td><code>node onay.js reddet &lt;id&gt; "gerekçe"</code></td><td>Bir dış işlemi reddeder</td></tr>
             <tr><td><code>node video/tanitim.mjs</code></td><td>Tanıtım videosunu yeniden çeker; Chrome ya da Edge ve <code>ffmpeg</code> gerekir</td></tr>
           </tbody>

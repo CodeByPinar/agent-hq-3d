@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { DATA_DIR } from '../src/yollar.js';
 import { hazirla, oku } from '../src/depo.js';
 import { CALISMA_ALANLARI, KARAKTER_TURLERI, DEPARTMAN_IDLERI, EKIP_ROLLERI, departmanAdi, ajanGetir, ajanEkle, ajanSil, isiBitir, durumAyarla, ofiseYansit } from '../src/ajan-durum.js';
-import { onaylariGetir } from '../src/onaylar.js';
+import { onaylariGetir, onayGorunumu } from '../src/onaylar.js';
 import { YONETICI, TOPLANTI_ODASI, mesajGonder, aramaBitir, toplantiBaslat, toplantiBitir, gecmis, canliOzet } from '../src/iletisim.js';
 import { takvimAyari, takvimiCalistir } from '../src/mesai-takvimi.js';
 import { havaDurumu, havaIzle } from '../src/hava.js';
@@ -272,7 +272,9 @@ function dosyaGonder(yol, onEk, klasor, onbellek, res) {
 }
 
 async function istekIsle(req, res) {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  // Her istekte Host denetimi: DNS rebinding ile başka bir sitenin bu sunucuyu kendi adıyla okumasını önler
+  if (!IZINLI_HOSTLAR.has(req.headers.host)) throw new IstekHatasi(403, 'Geçersiz host.');
+  const url = new URL(req.url, `http://${req.headers.host}`);
   const yol = url.pathname;
 
   if (req.method === 'GET' && (yol === '/' || yol === '/index.html')) {
@@ -288,7 +290,8 @@ async function istekIsle(req, res) {
   if (req.method === 'GET' && yol === '/api/durum') return json(res, 200, goruntu());
   // Onaylar yalnızca okunur; karar terminalden "node onay.js" ile verilir.
   if (req.method === 'GET' && yol === '/api/onaylar') {
-    return json(res, 200, { onaylar: onaylariGetir().slice(-30).reverse() });
+    // İmza denetlenir: imzası geçerli olmayan "onaylandı" kaydı panelde geçersiz görünür
+    return json(res, 200, { onaylar: onaylariGetir().slice(-30).reverse().map(onayGorunumu) });
   }
 
   // İletişim geçmişi (salt okunur): ?ajan=<kimlik> ile süzülebilir

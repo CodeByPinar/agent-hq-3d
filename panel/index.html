@@ -1011,6 +1011,7 @@ function mekanIcerigi() {
             <div class="ust-satir"><span>${esc(o.id)} · ${esc(TUR_ADI[o.tur] || o.tur)}</span><span class="etiket-durum ${o.durum === 'onaylandı' || o.durum === 'kullanıldı' ? 'tamam' : o.durum === 'bekliyor' ? '' : 'iptal'}">${esc(o.durum)}</span></div>
             <p class="baslik">${esc(o.ozet)}</p>
             <p class="alt">İsteyen: ${esc(o.isteyen)} · ${esc(gecenSure(o.istek_zamani))}</p>
+            ${o.komut ? `<p class="alt">Komut: <code>${esc(o.komut)}</code>${o.hedef ? ` · hedef ${esc(o.hedef)} · commit ${esc(String(o.sha).slice(0, 7))}` : ''}</p>` : ''}
             ${o.durum === 'bekliyor' ? `<code class="kod">node onay.js onayla ${esc(o.id)}</code>` : ''}
           </div>`).join('')}</div>` : '<p class="bos">Onay kaydı yok.</p>'}
       </section>

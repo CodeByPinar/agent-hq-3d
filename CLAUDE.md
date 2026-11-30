@@ -75,5 +75,5 @@ Tipik akışlar:
 ## Kurallar
 1. **API anahtarları:** Anahtarlar, token'lar ve şifreler yalnızca `.env` dosyasında tutulur. Koda, CLAUDE.md'ye, rapora ya da loglara yazılmaz. `.env` hiçbir yere gönderilmez ya da yayınlanmaz.
 2. **Yedek:** Mevcut bir dosyayı değiştirmeden ya da silmeden önce kopyasını `yedek/` klasörüne al. Dosya adı: `yedek/<dosya-adı>.<YYYYMMDD-HHMM>`.
-3. **Onay:** Hiçbir şey onaysız yayınlanmaz ya da gönderilmez. Git push, deploy, e-posta, mesaj, paylaşım ve harici servise veri gönderme bu kurala dahildir.
+3. **Onay:** Hiçbir şey onaysız yayınlanmaz ya da gönderilmez. Git push, deploy, e-posta, mesaj, paylaşım ve harici servise veri gönderme bu kurala dahildir. Onay `onay_iste` ile tam komut verilerek istenir; kullanıcı `node onay.js onayla <id>` ile parolasını girerek imzalar. Onay yalnızca o komut için, bir kez geçerlidir. Onay kapısının dosyaları (`hooks/`, `onay.js`, `src/onaylar.js`, `.claude/settings*.json`, `.git/`) ajanlarca değiştirilmez.
 4. **Dil ve üslup:** Yanıtlar Türkçe ve kısa olur. Önce sonuç, gerekirse sonra kısa bir açıklama.

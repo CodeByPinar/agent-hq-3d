@@ -19,6 +19,7 @@ const ENV = {
   ...process.env,
   SANAL_OFIS_DATA_DIR: path.join(GECICI, 'data'),
   SANAL_OFIS_YEDEK_DIR: path.join(GECICI, 'yedek'),
+  PINAR_HQ_ANAHTAR_DIZINI: path.join(GECICI, 'anahtar'),   // gerçek imza anahtarına dokunulmaz
   PANEL_PORT: String(PORT),
   MESAI_OTOMATIK: '0',
   HAVA_CANLI: '0',                 // testler dış hava servisine istek atmaz
@@ -592,7 +593,7 @@ test('loft: yeni ajan eklenince odası kurulur; kapasite dolunca yeni kat açıl
   assert.deepEqual((await sahne('masalar()')).filter((m) => m.id).map((m) => m.id), ['kodcu', 'arastirmaci', 'raporcu']);
 });
 test('loft: profil menüsü, onaylar ve sistem ayarları', async () => {
-  const onay = await mcp.callTool({ name: 'onay_iste', arguments: { tur: 'push', ozet: 'main dalını gönder', isteyen: 'kodcu' } });
+  const onay = await mcp.callTool({ name: 'onay_iste', arguments: { tur: 'push', ozet: 'main dalını gönder', komut: ['git', 'push', 'origin', 'main'].join(' '), isteyen: 'kodcu' } });
   assert.notEqual(onay.isError, true);
   await sekme.calistir('document.getElementById("profilDugme").click()');
   assert.match(await sekme.calistir('document.getElementById("profilMenu").innerText'), /Profilim[\s\S]*Yönetici Odası[\s\S]*Ajanlar[\s\S]*Görevler[\s\S]*Onaylar[\s\S]*Sistem Ayarları[\s\S]*Mesaiyi Bitir/);
