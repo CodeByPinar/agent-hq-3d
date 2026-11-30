@@ -43,7 +43,7 @@ await arac('ajan_gorevlendir', { ajan: 'kodcu', baslik: 'Giriş sayfası hatası
 await arac('ajan_gorevlendir', { ajan: 'arastirmaci', baslik: 'Rakip fiyat analizi' });
 await arac('ajan_durum_guncelle', { ajan: 'raporcu', durum: 'molada' });
 await arac('mesaj_gonder', { gonderen: 'kodcu', alici: 'yonetici', metin: 'Giriş hatasının kaynağını buldum; düzeltme testte.' });
-await arac('onay_iste', { tur: 'push', ozet: 'Giriş hatası düzeltmesini main dalına gönder', detay: 'git push origin main', isteyen: 'kodcu' });
+await arac('onay_iste', { tur: 'push', ozet: 'Giriş hatası düzeltmesini main dalına gönder', komut: 'git push origin main', detay: 'Giriş sayfası düzeltmesi (örnek durum)', isteyen: 'kodcu' });
 // Kampüs: departmanlarda çalışan ve molada olan ajanlar (ajan kayıtlı değilse atlanır)
 const kayitli = new Set(ajanlar.ajanlar.map((a) => a.id));
 for (const [ajan, baslik] of [['php-api', 'Ödeme API uç noktası'], ['soc', 'Gece alarmlarını triyaj et'], ['uiux', 'Kayıt akışı taslağı'], ['yapay-zeka', 'Destek sınıflandırma modelini değerlendir']]) {
