@@ -2,6 +2,21 @@
 
 Kişisel AI ajan ofisinin merkezi: mesai, ajan ve görev kayıtlarını tutar, dosya yedeği alır, proje/kod inceler ve dış işlemler (push, deploy, e-posta, paylaşım) için yönetici onayını zorunlu kılar.
 
+![PINAR HQ genel görünüm: solda iki katlı loft ve çatı terası, sağda cam köprüyle bağlı üç katlı kampüs binası](site/medya/cozum.jpg)
+
+<video src="site/medya/pinar-hq-tanitim.mp4" poster="site/medya/poster.jpg" controls width="100%"></video>
+
+[Tanıtım videosu (103 sn)](site/medya/pinar-hq-tanitim.mp4)
+
+## Ekran görüntüleri
+
+| | |
+|---|---|
+| ![Görev verin: ajan odasında görev başlar](site/medya/gorev.jpg) **Görev verin** — iş ilgili ajanın odasına düşer | ![Takip edin: ajan paneli ve görev ayrıntısı](site/medya/takip.jpg) **Takip edin** — durum, öncelik ve geçmiş |
+| ![Toplantı odasında ajanlar masada](site/medya/ekip.jpg) **Birlikte çalışırlar** — toplantı, arama, mesaj | ![Bekleyen push onayı](site/medya/onay.jpg) **Onay kapısı** — kritik işler size sorulur |
+| ![Üç katlı kampüs binası kesitten](site/medya/kampus.jpg) **Kampüs** — 18 departman, üç kat | ![Backend Development odası](site/medya/departman.jpg) **Departman** — her ajan kendi ekibinde |
+| ![Kontrol Merkezi konsolları ve video duvarı](site/medya/kontrol.jpg) **Kontrol Merkezi** — operasyon ekibi | ![Çatı terasında yemekhane ve kış bahçesi](site/medya/cati.jpg) **Çatı** — yemekhane ve kış bahçesi |
+
 ## Kurulum
 
 Gereksinim: Git, Node.js 18 veya üstü ve Claude Code. Windows ve macOS için adım adım kurulum (Git, Node.js ve Claude Code kurulumu dahil) proje sitesinin Kurulum bölümündedir.
